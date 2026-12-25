@@ -13,7 +13,7 @@ class BlogPostSeeder extends Seeder
 {
     public function run(): void
     {
-        $author = User::query()->where('email', 'admin@diamondsteamcarwash.com')->first();
+        $author = User::query()->where('email', config('dscw.admin.email'))->first() ?? User::query()->first();
 
         $categories = [
             'car-care' => BlogCategory::query()->updateOrCreate(['slug' => 'car-care'], ['name' => 'Car Care', 'description' => 'General car care tips and maintenance advice.']),
@@ -69,31 +69,33 @@ class BlogPostSeeder extends Seeder
     private function imageForSlug(string $slug): string
     {
         $pool = [
-            'images/steam-wash.jpg',
-            'images/ceramic-coating.jpg',
-            'images/ppf.jpg',
-            'images/exterior-detailing.jpg',
-            'images/interior-detail.jpg',
-            'images/interior-detailing.jpg',
-            'images/full-detailing.jpg',
-            'images/premium-wash.jpg',
-            'images/dry-clean.jpg',
-            'images/detailing.jpg',
-            'images/car-wash.jpg',
-            'images/facility-2.jpg',
-            'images/facility-3.jpg',
+            'images/steam-wash.webp',
+            'images/ceramic-coating.webp',
+            'images/ppf.webp',
+            'images/exterior-detailing.webp',
+            'images/leather-conditioning.webp',
+            'images/interior-detailing.webp',
+            'images/full-detailing.webp',
+            'images/premium-wash.webp',
+            'images/dry-clean.webp',
+            'images/detailing.webp',
+            'images/car-wash.webp',
+            'images/facility-2.webp',
+            'images/facility-3.webp',
         ];
 
         $map = [
-            'why-steam-car-wash-safer-mumbai' => 'images/steam-wash.jpg',
-            'ceramic-coating-guide-indian-climate' => 'images/ceramic-coating.jpg',
-            'ppf-vs-ceramic-coating-comparison' => 'images/ppf.jpg',
-            'monsoon-car-care-tips-mumbai' => 'images/exterior-detailing.jpg',
-            'interior-steam-cleaning-benefits-process' => 'images/interior-detail.jpg',
-            'ppf-maintenance-keeping-film-looking-new' => 'images/ppf.jpg',
-            'paint-correction-before-ceramic-coating' => 'images/ceramic-coating.jpg',
-            'engine-bay-steam-cleaning-safety-benefits' => 'images/steam-wash.jpg',
-            'full-car-detailing-package-whats-included' => 'images/full-detailing.jpg',
+            'why-steam-car-wash-safer-mumbai' => 'images/steam-wash.webp',
+            'ceramic-coating-guide-indian-climate' => 'images/ceramic-coating.webp',
+            'ppf-vs-ceramic-coating-comparison' => 'images/ppf.webp',
+            'monsoon-car-care-tips-mumbai' => 'images/exterior-detailing.webp',
+            'interior-steam-cleaning-benefits-process' => 'images/interior-detailing.webp',
+            'leather-seat-care-conditioning-guide' => 'images/leather-conditioning.webp',
+            'fabric-vs-leather-interior-cleaning-methods' => 'images/leather-conditioning.webp',
+            'ppf-maintenance-keeping-film-looking-new' => 'images/ppf.webp',
+            'paint-correction-before-ceramic-coating' => 'images/ceramic-coating.webp',
+            'engine-bay-steam-cleaning-safety-benefits' => 'images/steam-wash.webp',
+            'full-car-detailing-package-whats-included' => 'images/full-detailing.webp',
         ];
 
         if (isset($map[$slug])) {

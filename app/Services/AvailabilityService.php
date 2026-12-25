@@ -58,7 +58,9 @@ class AvailabilityService
         $dayBookings = Booking::query()
             ->where('location_id', $location->id)
             ->whereDate('booking_date', $date->toDateString())
-            ->active()
+            // Stale unpaid online holds do not consume capacity, even before
+            // the expiry command has cancelled them.
+            ->occupyingSlot()
             ->get();
 
         if ($dayBookings->count() >= $maxPerDay) {

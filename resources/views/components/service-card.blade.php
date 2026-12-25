@@ -7,6 +7,9 @@
             alt="{{ $service->name }}"
             class="h-full w-full object-cover transition duration-500 group-hover:scale-105"
             loading="lazy"
+            decoding="async"
+            width="1200"
+            height="800"
         >
         @if($service->category)
             <div class="chip absolute top-3 right-3 bg-brand-600 text-white">

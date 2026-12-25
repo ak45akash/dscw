@@ -5,6 +5,7 @@
     'brightness' => '0.5',
     'position' => 'center 30%',
     'height' => '175%',
+    'loading' => 'eager',
 ])
 
 <div
@@ -18,8 +19,9 @@
         alt="{{ $alt }}"
         class="parallax-layer absolute inset-x-0 top-[-35%] w-full object-cover will-change-transform"
         :style="`height: {{ $height }}; object-position: {{ $position }}; filter: brightness({{ $brightness }}); transform: translate3d(0, ${offset}px, 0)`"
-        loading="eager"
+        loading="{{ $loading }}"
         decoding="async"
+        @if($loading === 'eager') fetchpriority="high" @endif
     >
     {{ $slot }}
 </div>

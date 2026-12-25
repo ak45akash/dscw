@@ -9,6 +9,8 @@ use App\Services\BookingService;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use InvalidArgumentException;
+use RuntimeException;
 
 class BookingController extends Controller
 {
@@ -70,5 +72,22 @@ class BookingController extends Controller
         $this->bookings->updateStatus($booking, $data['status']);
 
         return back()->with('success', 'Booking status updated.');
+    }
+
+    public function refund(Booking $booking): RedirectResponse
+    {
+        abort_unless(auth()->user()?->hasPermission('bookings.manage'), 403);
+
+        try {
+            $refunded = $this->bookings->refund($booking);
+        } catch (InvalidArgumentException|RuntimeException $e) {
+            return back()->withErrors(['refund' => $e->getMessage()]);
+        }
+
+        $message = $refunded->refund_status === Booking::REFUND_PROCESSED
+            ? 'Refund processed via Razorpay.'
+            : 'Refund initiated via Razorpay; it will complete once Razorpay processes it.';
+
+        return back()->with('success', $message);
     }
 }

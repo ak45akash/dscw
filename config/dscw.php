@@ -7,6 +7,22 @@ return [
         'tagline' => 'Premium car care with steam-powered precision',
     ],
 
+    /*
+    | Initial admin created by AdminUserSeeder. Both email and password must
+    | be supplied via the environment; seeding never creates an admin with a
+    | known/default password, and re-seeding never resets an existing one.
+    */
+    'admin' => [
+        'name' => env('ADMIN_NAME', 'Super Admin'),
+        'email' => env('ADMIN_EMAIL'),
+        'password' => env('ADMIN_PASSWORD'),
+    ],
+
+    'booking' => [
+        // Minutes an unpaid online booking holds its slot before expiry.
+        'payment_hold_minutes' => (int) env('BOOKING_PAYMENT_HOLD_MINUTES', 20),
+    ],
+
     'featured_services' => [
         'max' => 5,
         'min' => 3,

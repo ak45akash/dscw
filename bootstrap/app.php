@@ -18,6 +18,11 @@ return Application::configure(basePath: dirname(__DIR__))
         $schedule->command('bookings:send-sms-reminders')->hourly();
     })
     ->withMiddleware(function (Middleware $middleware): void {
+        // Razorpay webhook is authenticated by HMAC signature, not session CSRF.
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/razorpay',
+        ]);
+
         $middleware->web(append: [
             ShareSiteSettings::class,
         ]);

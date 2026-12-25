@@ -26,6 +26,9 @@
                             alt="{{ $service->name }}"
                             class="aspect-[16/9] w-full object-cover"
                             loading="lazy"
+                            decoding="async"
+                            width="1200"
+                            height="675"
                         >
                     </div>
                     <div class="prose-content">

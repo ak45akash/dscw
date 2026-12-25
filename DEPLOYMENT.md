@@ -2,7 +2,7 @@
 
 Checklist for Diamond Steam Car Wash (`dscw`) when you deploy to a live host, plus what to keep in mind for future features.
 
-Admin login after seeding: `admin@diamondsteamcarwash.com` / `password` — **change this immediately** in production.
+There is **no default admin account or password**. To create the first admin, set `ADMIN_EMAIL` and `ADMIN_PASSWORD` in `.env` before seeding (see below); seeding skips admin creation when they are blank and never resets an existing admin's password.
 
 ---
 
@@ -48,6 +48,9 @@ If you build locally, upload the generated `public/build/` folder (and `public/b
 | `MAIL_FROM_ADDRESS` / `MAIL_FROM_NAME` | Verified from-address for the domain |
 | `RAZORPAY_KEY_ID` | Live or test key (optional) |
 | `RAZORPAY_KEY_SECRET` | **Secret stays only in `.env`**, never in admin UI |
+| `RAZORPAY_WEBHOOK_SECRET` | Webhook secret from Razorpay Dashboard (see Payments) |
+| `ADMIN_EMAIL` / `ADMIN_PASSWORD` | First admin only; set before first seed, then remove `ADMIN_PASSWORD` |
+| `APP_TIMEZONE` | `Asia/Kolkata` (default) — slot times are local wall-clock times |
 | `FILESYSTEM_DISK` | `local` is fine; public uploads use the `public` disk |
 
 Also set matching values in **Admin → Booking Rules** for Razorpay Key ID + enable flag if you want online payments.
@@ -55,7 +58,7 @@ Also set matching values in **Admin → Booking Rules** for Razorpay Key ID + en
 ### Database, storage, and seed
 ```bash
 php artisan migrate --force
-php artisan db:seed --force          # first deploy only, if you want demo content + admin user
+php artisan db:seed --force          # first deploy only; creates admin only if ADMIN_EMAIL/ADMIN_PASSWORD are set
 php artisan storage:link             # REQUIRED — service images & editor uploads
 ```
 
@@ -80,7 +83,7 @@ php artisan event:cache   # if available / used
 - Upload limits: allow at least **5MB** post body for service/editor images (`upload_max_filesize` / `post_max_size`)
 
 ### After go-live security
-1. Log in to `/admin/login` and **change the admin password**
+1. Log in to `/admin/login` with the `ADMIN_EMAIL` you seeded, then remove `ADMIN_PASSWORD` from `.env` and re-cache config
 2. Confirm `APP_DEBUG=false`
 3. Confirm `.env` is not web-accessible
 4. Confirm `storage/` and `.env` are outside the public docroot (normal if docroot is `public/`)
@@ -131,8 +134,10 @@ Without that folder, service cards and rich-text images break after restore.
 1. Create Razorpay account; use **test** keys in staging, **live** keys only in production
 2. Set `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` in `.env`
 3. In Admin → **Booking Rules**: paste Key ID, enable Razorpay
-4. Set webhook/callback URLs in Razorpay to your production domain when you add webhooks (future)
-5. If keys are missing, customers only see **pay at location** — that is intentional
+4. In Razorpay Dashboard → Settings → Webhooks, add `https://www.yourdomain.com/webhooks/razorpay`, set its secret as `RAZORPAY_WEBHOOK_SECRET` in `.env`, and enable events: `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed`, `refund.failed`. Signatures are verified against the raw body; repeat deliveries are idempotent.
+5. Unpaid online bookings hold their slot for `BOOKING_PAYMENT_HOLD_MINUTES` (default 20, clamped 15–30), then the scheduler cancels them and frees the slot — the Laravel cron entry below must be running.
+6. Refunds: Admin → Bookings → booking detail → **Refund** (full amount). Refund id/status are recorded on the booking and updated by webhook. If Razorpay keys are missing the panel shows a clear error instead of refunding.
+7. If keys are missing, customers only see **pay at location** — that is intentional
 
 ---
 
@@ -151,7 +156,7 @@ Add one crontab entry:
 ```cron
 * * * * * cd /path/to/dscw && php artisan schedule:run >> /dev/null 2>&1
 ```
-Use this later for booking reminders, cleanup of expired holds, report digests, etc.
+This runs the scheduled jobs: unpaid-payment expiry every 5 minutes (`bookings:expire-unpaid-payments`), SMS reminders hourly, sitemap daily.
 
 ### Mail
 Replace `MAIL_MAILER=log` with SMTP/API (SES, Postmark, Resend, host SMTP). Phase 3 sends:
@@ -166,7 +171,7 @@ Test booking + contact form emails after DNS SPF/DKIM are set. Locally, `MAIL_MA
 
 ## 6. Admin checklist after first deploy
 
-- [ ] Change admin password
+- [ ] Remove `ADMIN_PASSWORD` from `.env` after first seed and re-cache config
 - [ ] **Business Settings** — name, phone, address, WhatsApp, hours
 - [ ] **Locations** — real addresses + working hours
 - [ ] **Services** — prices, durations (days/hours/minutes), images

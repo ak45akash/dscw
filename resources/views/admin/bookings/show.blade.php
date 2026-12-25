@@ -53,6 +53,26 @@
                 </select>
                 <x-button type="submit" class="w-full">Save status</x-button>
             </form>
+
+            @if($booking->payment_method === 'online' && $booking->razorpay_payment_id)
+                <div class="mt-6 border-t border-graphite-200 pt-4 dark:border-graphite-700">
+                    <h3 class="mb-2 font-semibold">Razorpay refund</h3>
+                    @if($booking->refund_status)
+                        <p class="mb-3 text-sm text-graphite-500">
+                            Refund {{ $booking->refund_status }}
+                            @if($booking->refund_amount) — ₹{{ number_format((float) $booking->refund_amount, 0) }} @endif
+                            @if($booking->razorpay_refund_id) ({{ $booking->razorpay_refund_id }}) @endif
+                        </p>
+                    @endif
+                    @if($booking->payment_status === 'paid' && ! in_array($booking->refund_status, ['pending', 'processed'], true))
+                        <form method="POST" action="{{ route('admin.bookings.refund', $booking) }}"
+                              onsubmit="return confirm('Refund the full amount via Razorpay?')">
+                            @csrf
+                            <x-button type="submit" class="w-full">Refund {{ $booking->formattedPrice() }}</x-button>
+                        </form>
+                    @endif
+                </div>
+            @endif
         </x-card>
     </div>
 </x-layouts.admin>

@@ -29,6 +29,10 @@
                         src="{{ $post->featuredImageUrl() }}"
                         alt="{{ $post->featured_image_alt ?: $post->title }}"
                         class="w-full object-cover"
+                        loading="lazy"
+                        decoding="async"
+                        width="1200"
+                        height="750"
                     >
                 </figure>
             @endif

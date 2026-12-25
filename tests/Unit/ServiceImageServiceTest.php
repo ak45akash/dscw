@@ -51,6 +51,6 @@ class ServiceImageServiceTest extends TestCase
             'image' => null,
         ]);
 
-        $this->assertStringContainsString('images/car-wash.jpg', $service->imageUrl());
+        $this->assertStringContainsString('images/car-wash.webp', $service->imageUrl());
     }
 }

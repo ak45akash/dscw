@@ -1,6 +1,6 @@
-<x-layouts.public :seo-title="$seoTitle" :seo-description="$seoDescription" seo-image="images/hero.jpg">
+<x-layouts.public :seo-title="$seoTitle" :seo-description="$seoDescription" seo-image="images/hero.webp">
     <div class="relative flex min-h-[42vh] items-center overflow-hidden sm:min-h-[50vh] lg:min-h-[56vh]">
-        <x-parallax-bg src="images/hero.jpg" alt="Premium Car Care Services" :speed="0.8" brightness="0.5" position="center 30%" height="180%">
+        <x-parallax-bg src="images/hero.webp" alt="Premium Car Care Services" :speed="0.8" brightness="0.5" position="center 30%" height="180%">
             <div class="absolute inset-0 bg-gradient-to-r from-graphite-950/70 via-brand-950/40 to-transparent"></div>
         </x-parallax-bg>
         <div class="container-custom relative z-10 py-14 text-white sm:py-16 lg:py-20">

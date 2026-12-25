@@ -3,20 +3,27 @@
 namespace App\Services;
 
 use App\Models\Booking;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Http;
 use RuntimeException;
 
 class RazorpayService
 {
+    private const API_BASE = 'https://api.razorpay.com/v1';
+
     public function __construct(private SettingsService $settings) {}
 
     public function isEnabled(): bool
     {
         $enabled = (bool) $this->settings->get('payment', 'razorpay_enabled', false);
-        $keyId = $this->keyId();
-        $secret = $this->keySecret();
 
-        return $enabled && filled($keyId) && filled($secret);
+        return $enabled && $this->hasApiKeys();
+    }
+
+    /** API keys present, regardless of the checkout enable flag (refunds/webhooks). */
+    public function hasApiKeys(): bool
+    {
+        return filled($this->keyId()) && filled($this->keySecret());
     }
 
     public function keyId(): ?string
@@ -31,6 +38,11 @@ class RazorpayService
         return config('services.razorpay.secret') ?: null;
     }
 
+    public function webhookSecret(): ?string
+    {
+        return config('services.razorpay.webhook_secret') ?: null;
+    }
+
     /**
      * @return array{id: string, amount: int, currency: string}
      */
@@ -40,12 +52,9 @@ class RazorpayService
             throw new RuntimeException('Online payments are not configured.');
         }
 
-        $amountPaise = (int) round(((float) $booking->price) * 100);
-
-        $response = Http::withBasicAuth((string) $this->keyId(), (string) $this->keySecret())
-            ->acceptJson()
-            ->post('https://api.razorpay.com/v1/orders', [
-                'amount' => $amountPaise,
+        $response = $this->api()
+            ->post(self::API_BASE.'/orders', [
+                'amount' => (int) round(((float) $booking->price) * 100),
                 'currency' => 'INR',
                 'receipt' => $booking->reference,
                 'notes' => [
@@ -54,7 +63,7 @@ class RazorpayService
             ]);
 
         if ($response->failed()) {
-            throw new RuntimeException('Razorpay request failed: '.$response->body());
+            throw new RuntimeException('Razorpay order creation failed: '.$this->errorMessage($response));
         }
 
         $data = $response->json();
@@ -70,12 +79,81 @@ class RazorpayService
     {
         $secret = $this->keySecret();
 
-        if (! $secret) {
+        if (! $secret || $signature === '') {
             return false;
         }
 
         $expected = hash_hmac('sha256', $orderId.'|'.$paymentId, $secret);
 
         return hash_equals($expected, $signature);
+    }
+
+    /** Razorpay signs the exact raw webhook body with the webhook secret. */
+    public function verifyWebhookSignature(string $rawBody, ?string $signature): bool
+    {
+        $secret = $this->webhookSecret();
+
+        if (! $secret || ! $signature) {
+            return false;
+        }
+
+        $expected = hash_hmac('sha256', $rawBody, $secret);
+
+        return hash_equals($expected, $signature);
+    }
+
+    /**
+     * Full refund of a captured payment.
+     *
+     * @return array{id: string, status: string, amount: int}
+     */
+    public function refund(Booking $booking): array
+    {
+        if (! $this->hasApiKeys()) {
+            throw new RuntimeException(
+                'Razorpay is not configured (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET missing), so the refund cannot be sent. '
+                .'Set the keys in .env or refund manually from the Razorpay dashboard.'
+            );
+        }
+
+        if (! $booking->razorpay_payment_id) {
+            throw new RuntimeException('This booking has no Razorpay payment to refund.');
+        }
+
+        $response = $this->api()
+            ->post(self::API_BASE.'/payments/'.urlencode($booking->razorpay_payment_id).'/refund', [
+                'amount' => (int) round(((float) $booking->price) * 100),
+                'notes' => [
+                    'booking_reference' => $booking->reference,
+                ],
+            ]);
+
+        if ($response->failed()) {
+            throw new RuntimeException('Razorpay refund failed: '.$this->errorMessage($response));
+        }
+
+        $data = $response->json();
+
+        return [
+            'id' => $data['id'],
+            'status' => $data['status'] ?? Booking::REFUND_PENDING,
+            'amount' => (int) ($data['amount'] ?? round(((float) $booking->price) * 100)),
+        ];
+    }
+
+    private function api()
+    {
+        return Http::withBasicAuth((string) $this->keyId(), (string) $this->keySecret())
+            ->acceptJson()
+            ->timeout(20);
+    }
+
+    private function errorMessage(Response $response): string
+    {
+        $description = $response->json('error.description');
+
+        return is_string($description) && $description !== ''
+            ? $description
+            : 'HTTP '.$response->status();
     }
 }

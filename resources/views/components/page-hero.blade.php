@@ -2,7 +2,7 @@
     'title',
     'subtitle' => null,
     'badge' => null,
-    'image' => 'images/hero.jpg',
+    'image' => 'images/hero.webp',
     'speed' => 0.75,
 ])
 

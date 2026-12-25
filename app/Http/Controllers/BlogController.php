@@ -28,7 +28,7 @@ class BlogController extends Controller
             'activeCategory' => $category,
             'seoTitle' => 'Car Care Blog Punjab | Steam Wash & Detailing Tips',
             'seoDescription' => 'Expert guides on steam car washing, detailing, ceramic coating, PPF, and vehicle maintenance from Diamond Steam Car Wash in Sector 66 and Matour, Punjab.',
-            'seoImage' => $featured?->featuredImageUrl() ?: asset('images/steam-wash.jpg'),
+            'seoImage' => $featured?->featuredImageUrl() ?: asset('images/steam-wash.webp'),
         ]);
     }
 
@@ -53,7 +53,7 @@ class BlogController extends Controller
             'related' => $related,
             'seoTitle' => $post->meta_title ?? $post->title,
             'seoDescription' => $post->meta_description ?? $post->excerpt,
-            'seoImage' => $post->featuredImageUrl() ?: asset('images/steam-wash.jpg'),
+            'seoImage' => $post->featuredImageUrl() ?: asset('images/steam-wash.webp'),
             'ogType' => 'article',
         ]);
     }

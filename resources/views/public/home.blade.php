@@ -1,7 +1,7 @@
 <x-layouts.public
     :seo-title="$businessName . ' | Premium Steam Car Wash in ' . $city"
     :seo-description="'Book paint-safe steam wash, detailing, ceramic coating, and PPF at Diamond Steam Car Wash. Fast online booking across our service centres.'"
-    seo-image="images/exterior-detailing.jpg"
+    seo-image="images/exterior-detailing.webp"
 >
     @php
         $formatLocationList = function ($items): string {
@@ -30,7 +30,7 @@
 
     {{-- Hero --}}
     <div class="relative flex min-h-[62vh] items-center overflow-hidden sm:min-h-[72vh] lg:min-h-[80vh]">
-        <x-parallax-bg src="images/exterior-detailing.jpg" alt="Professional steam car wash" :speed="0.8" brightness="0.52" position="center 25%" height="180%" />
+        <x-parallax-bg src="images/exterior-detailing.webp" alt="Professional steam car wash" :speed="0.8" brightness="0.52" position="center 25%" height="180%" />
         <div class="absolute inset-0 z-0 bg-gradient-to-r from-graphite-950/75 via-brand-950/45 to-transparent"></div>
 
         <div class="container-custom relative z-10 py-16 text-white sm:py-20 lg:py-24">
@@ -82,7 +82,7 @@
     {{-- Process --}}
     <section class="relative flex min-h-[44rem] items-center overflow-hidden py-28 sm:min-h-[52rem] sm:py-32 lg:min-h-[56rem] lg:py-36">
         <x-parallax-bg
-            src="images/steam-wash.jpg"
+            src="images/steam-wash.webp" loading="lazy"
             alt=""
             :speed="0.75"
             brightness="0.55"
@@ -184,7 +184,7 @@
 
     {{-- Trusted Local Care — image + stats + CTA --}}
     <section class="relative flex min-h-[34rem] items-center overflow-hidden py-24 text-white sm:min-h-[40rem] sm:py-28 lg:min-h-[44rem] lg:py-36" x-data="statsSection">
-        <x-parallax-bg src="images/facility-1.jpg" alt="Diamond Steam Car Wash facility" :speed="-0.95" brightness="1" position="center center" height="190%">
+        <x-parallax-bg src="images/facility-1.webp" loading="lazy" alt="Diamond Steam Car Wash facility" :speed="-0.95" brightness="1" position="center center" height="190%">
             <div class="absolute inset-0 bg-gradient-to-r from-graphite-950/90 via-brand-950/80 to-brand-900/70"></div>
         </x-parallax-bg>
 
@@ -272,7 +272,7 @@
     @if($locations->isNotEmpty())
         <section class="relative flex min-h-[36rem] items-center overflow-hidden py-24 sm:min-h-[42rem] sm:py-28 lg:min-h-[46rem] lg:py-32">
             <x-parallax-bg
-                src="images/facility-2.jpg"
+                src="images/facility-2.webp" loading="lazy"
                 alt=""
                 :speed="-0.85"
                 brightness="0.5"
@@ -376,7 +376,7 @@
     {{-- Testimonials --}}
     @if($testimonials->isNotEmpty())
         @php
-            $testimonialImages = ['images/dry-clean.jpg', 'images/interior-detail.jpg', 'images/ppf.jpg', 'images/steam-wash.jpg'];
+            $testimonialImages = ['images/dry-clean.webp', 'images/leather-conditioning.webp', 'images/ppf.webp', 'images/steam-wash.webp'];
             $carouselItems = $testimonials->map(function ($t, $i) use ($testimonialImages, $city) {
                 return [
                     'id' => $t->id,

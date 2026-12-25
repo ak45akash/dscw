@@ -31,7 +31,7 @@ class FoundationTest extends TestCase
 
         $response = $this->post(route('admin.login.store'), [
             'email' => 'admin@diamondsteamcarwash.com',
-            'password' => 'password',
+            'password' => config('dscw.admin.password'),
         ]);
 
         $response->assertRedirect(route('admin.dashboard'));

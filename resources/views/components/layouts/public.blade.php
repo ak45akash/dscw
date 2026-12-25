@@ -13,7 +13,7 @@
     $metaTitle = $seoTitle ?? ($siteSettings['seo']['meta_title'] ?? $businessName);
     $metaDescription = $seoDescription ?? ($siteSettings['seo']['meta_description'] ?? '');
     $canonicalUrl = $canonical ?? url()->current();
-    $ogImage = $seoImage ? (str_starts_with($seoImage, 'http') ? $seoImage : asset($seoImage)) : asset('images/hero.jpg');
+    $ogImage = $seoImage ? (str_starts_with($seoImage, 'http') ? $seoImage : asset($seoImage)) : asset('images/hero.webp');
 @endphp
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" x-data x-init="$store.theme.init('{{ $themeMode }}')">
@@ -41,6 +41,10 @@
     @endif
     <meta name="twitter:image" content="{{ $ogImage }}">
     <meta name="theme-color" content="#0e7490">
+    <link rel="icon" href="{{ asset('favicon.ico') }}" sizes="any">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ asset('favicon-32x32.png') }}">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ asset('favicon-16x16.png') }}">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ asset('apple-touch-icon.png') }}">
     <script type="application/ld+json">
         {!! json_encode([
             '@context' => 'https://schema.org',

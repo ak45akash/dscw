@@ -7,6 +7,7 @@ use App\Http\Controllers\FaqController;
 use App\Http\Controllers\GalleryController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\PageController;
+use App\Http\Controllers\RazorpayWebhookController;
 use App\Http\Controllers\ServiceController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BlockedDateController;
@@ -36,6 +37,7 @@ use App\Http\Controllers\Admin\UserController;
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Middleware\EnsureAdmin;
+use Illuminate\Foundation\Http\Middleware\ValidateCsrfToken;
 use Illuminate\Support\Facades\Route;
 
 Route::get('/', HomeController::class)->name('home');
@@ -59,6 +61,12 @@ Route::post('/book-now/coupon', [BookingController::class, 'validateCoupon'])->n
 Route::get('/book-now/confirmation/{reference}', [BookingController::class, 'confirmation'])->name('booking.confirmation');
 Route::post('/book-now/payment/verify', [BookingController::class, 'verifyPayment'])->name('booking.payment.verify')->middleware('throttle:20,1');
 Route::get('/api/booking/slots', [BookingController::class, 'slots'])->name('booking.slots')->middleware('throttle:60,1');
+
+// Razorpay server-to-server webhook: authenticated by HMAC signature over
+// the raw body, so it is the one CSRF-exempt route.
+Route::post('/webhooks/razorpay', RazorpayWebhookController::class)
+    ->name('razorpay.webhook')
+    ->withoutMiddleware([ValidateCsrfToken::class]);
 
 Route::get('/gallery', [GalleryController::class, 'index'])->name('gallery.index');
 
@@ -88,6 +96,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
         Route::get('bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
         Route::patch('bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
+        Route::post('bookings/{booking}/refund', [AdminBookingController::class, 'refund'])->name('bookings.refund');
 
         Route::post('editor/uploads', [EditorUploadController::class, 'store'])->name('editor.uploads.store');
 

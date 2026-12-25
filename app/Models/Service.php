@@ -83,20 +83,20 @@ class Service extends Model
         }
 
         $defaults = [
-            'basic-wash' => 'images/car-wash.jpg',
-            'premium-steam-wash' => 'images/steam-wash.jpg',
-            'interior-deep-clean' => 'images/interior-detailing.jpg',
-            'full-detailing' => 'images/full-detailing.jpg',
-            'engine-bay-steam-clean' => 'images/steam-wash.jpg',
-            'ceramic-coating' => 'images/ceramic-coating.jpg',
-            'paint-protection-film' => 'images/ppf.jpg',
-            'paint-correction' => 'images/detailing.jpg',
-            'headlight-restoration' => 'images/exterior-detailing.jpg',
-            'alloy-wheel-care' => 'images/car-wash.jpg',
-            'leather-conditioning' => 'images/interior-detail.jpg',
-            'monsoon-protection-package' => 'images/premium-wash.jpg',
+            'basic-wash' => 'images/car-wash.webp',
+            'premium-steam-wash' => 'images/steam-wash.webp',
+            'interior-deep-clean' => 'images/interior-detailing.webp',
+            'full-detailing' => 'images/full-detailing.webp',
+            'engine-bay-steam-clean' => 'images/steam-wash.webp',
+            'ceramic-coating' => 'images/ceramic-coating.webp',
+            'paint-protection-film' => 'images/ppf.webp',
+            'paint-correction' => 'images/detailing.webp',
+            'headlight-restoration' => 'images/exterior-detailing.webp',
+            'alloy-wheel-care' => 'images/car-wash.webp',
+            'leather-conditioning' => 'images/leather-conditioning.webp',
+            'monsoon-protection-package' => 'images/premium-wash.webp',
         ];
 
-        return asset($defaults[$this->slug] ?? 'images/car-wash.jpg');
+        return asset($defaults[$this->slug] ?? 'images/car-wash.webp');
     }
 }

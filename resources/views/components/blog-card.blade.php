@@ -21,6 +21,9 @@
                     alt="{{ $post->featured_image_alt ?: $post->title }}"
                     class="h-full w-full object-cover transition-transform duration-500 hover:scale-105"
                     loading="lazy"
+                    decoding="async"
+                    width="1200"
+                    height="750"
                 >
             </div>
         @else

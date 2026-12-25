@@ -17,6 +17,10 @@
                             src="{{ $featured->featuredImageUrl() }}"
                             alt="{{ $featured->featured_image_alt ?: $featured->title }}"
                             class="h-full w-full object-cover"
+                            loading="lazy"
+                            decoding="async"
+                            width="1200"
+                            height="750"
                         >
                     @endif
                 </a>
