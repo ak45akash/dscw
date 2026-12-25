@@ -19,7 +19,7 @@
                     @forelse($coupons as $coupon)
                         <tr>
                             <td class="px-4 py-3 font-medium">{{ $coupon->code }}</td>
-                            <td class="px-4 py-3">{{ $coupon->type === 'percent' ? 'Percent' : 'Fixed' }}</td>
+                            <td class="px-4 py-3">{{ $coupon->type === 'percent' ? 'Percentage' : 'Flat amount' }}</td>
                             <td class="px-4 py-3">
                                 @if($coupon->type === 'percent')
                                     {{ rtrim(rtrim(number_format((float) $coupon->value, 2), '0'), '.') }}%

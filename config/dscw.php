@@ -19,8 +19,10 @@ return [
     ],
 
     'booking' => [
-        // Minutes an unpaid online booking holds its slot before expiry.
-        'payment_hold_minutes' => (int) env('BOOKING_PAYMENT_HOLD_MINUTES', 20),
+        // Default minutes an unpaid online booking holds its slot before
+        // expiry. Admins can override globally in Booking Rules and per
+        // service in the service form.
+        'payment_hold_minutes' => (int) env('BOOKING_PAYMENT_HOLD_MINUTES', 5),
     ],
 
     'featured_services' => [

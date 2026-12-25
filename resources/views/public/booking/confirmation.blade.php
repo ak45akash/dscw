@@ -31,9 +31,21 @@
                         </div>
                     @endif
                     <div>
-                        <dt class="text-graphite-500 dark:text-graphite-400">Amount</dt>
+                        <dt class="text-graphite-500 dark:text-graphite-400">Total</dt>
                         <dd class="font-semibold text-brand-700 dark:text-accent-400">{{ $booking->formattedPrice() }}</dd>
                     </div>
+                    @if((float) $booking->amount_paid > 0)
+                        <div>
+                            <dt class="text-graphite-500 dark:text-graphite-400">Advance paid online</dt>
+                            <dd class="font-semibold text-graphite-900 dark:text-white">₹{{ number_format((float) $booking->amount_paid, 0) }}</dd>
+                        </div>
+                    @endif
+                    @if((float) $booking->balance_due > 0)
+                        <div>
+                            <dt class="text-graphite-500 dark:text-graphite-400">Balance due at location</dt>
+                            <dd class="font-semibold text-graphite-900 dark:text-white">₹{{ number_format((float) $booking->balance_due, 0) }}</dd>
+                        </div>
+                    @endif
                     <div>
                         <dt class="text-graphite-500 dark:text-graphite-400">Location</dt>
                         <dd class="font-semibold text-graphite-900 dark:text-white">{{ $booking->location?->name }}</dd>

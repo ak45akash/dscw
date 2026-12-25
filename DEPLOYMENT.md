@@ -135,7 +135,7 @@ Without that folder, service cards and rich-text images break after restore.
 2. Set `RAZORPAY_KEY_ID` + `RAZORPAY_KEY_SECRET` in `.env`
 3. In Admin → **Booking Rules**: paste Key ID, enable Razorpay
 4. In Razorpay Dashboard → Settings → Webhooks, add `https://www.yourdomain.com/webhooks/razorpay`, set its secret as `RAZORPAY_WEBHOOK_SECRET` in `.env`, and enable events: `payment.captured`, `payment.failed`, `order.paid`, `refund.created`, `refund.processed`, `refund.failed`. Signatures are verified against the raw body; repeat deliveries are idempotent.
-5. Unpaid online bookings hold their slot for `BOOKING_PAYMENT_HOLD_MINUTES` (default 20, clamped 15–30), then the scheduler cancels them and frees the slot — the Laravel cron entry below must be running.
+5. Unpaid online bookings hold their slot for `BOOKING_PAYMENT_HOLD_MINUTES` (default 5, clamped 1–60; admins can override globally in Booking Rules and per service), then the scheduler cancels them and frees the slot — the Laravel cron entry below must be running. Each service can also require a partial advance online (full / percentage / flat ₹) and carry its own discount (percentage / flat ₹, applied before coupons); the balance is due at the location.
 6. Refunds: Admin → Bookings → booking detail → **Refund** (full amount). Refund id/status are recorded on the booking and updated by webhook. If Razorpay keys are missing the panel shows a clear error instead of refunding.
 7. If keys are missing, customers only see **pay at location** — that is intentional
 

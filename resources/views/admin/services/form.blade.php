@@ -33,6 +33,42 @@
                 </div>
                 <x-duration-input :total-minutes="old('duration_minutes', $service->duration_minutes ?? 60)" />
 
+                <div class="sm:col-span-2">
+                    <h3 class="text-lg font-semibold">Discount, advance &amp; slot hold</h3>
+                    <x-form-hint>Per-service pricing controls. Discount applies first, then any coupon. Advance is what the customer pays online to confirm the slot; the balance is due at the location.</x-form-hint>
+                </div>
+                <div>
+                    <x-label for="discount_type">Service discount</x-label>
+                    <select name="discount_type" id="discount_type" class="form-input">
+                        <option value="none" @selected(old('discount_type', $service->discount_type ?? 'none') === 'none')>No discount</option>
+                        <option value="percent" @selected(old('discount_type', $service->discount_type ?? 'none') === 'percent')>Percentage (%)</option>
+                        <option value="fixed" @selected(old('discount_type', $service->discount_type ?? 'none') === 'fixed')>Flat amount (₹ off)</option>
+                    </select>
+                </div>
+                <div>
+                    <x-label for="discount_value">Discount value</x-label>
+                    <x-input type="number" step="0.01" min="0" name="discount_value" id="discount_value" :value="old('discount_value', $service->discount_value)" />
+                    <x-form-hint>Percentage (1–100) or flat ₹ off, matching the discount type. Leave blank for no discount.</x-form-hint>
+                </div>
+                <div>
+                    <x-label for="advance_type">Advance payment (online)</x-label>
+                    <select name="advance_type" id="advance_type" class="form-input">
+                        <option value="full" @selected(old('advance_type', $service->advance_type ?? 'full') === 'full')>Full amount online</option>
+                        <option value="percent" @selected(old('advance_type', $service->advance_type ?? 'full') === 'percent')>Percentage of total (%)</option>
+                        <option value="fixed" @selected(old('advance_type', $service->advance_type ?? 'full') === 'fixed')>Flat amount (₹)</option>
+                    </select>
+                </div>
+                <div>
+                    <x-label for="advance_value">Advance value</x-label>
+                    <x-input type="number" step="0.01" min="0" name="advance_value" id="advance_value" :value="old('advance_value', $service->advance_value)" />
+                    <x-form-hint>Percentage (1–100) or flat ₹ advance, matching the advance type. Balance is paid at the location. Leave blank for full payment.</x-form-hint>
+                </div>
+                <div>
+                    <x-label for="payment_hold_minutes">Payment hold (minutes)</x-label>
+                    <x-input type="number" min="1" max="60" name="payment_hold_minutes" id="payment_hold_minutes" :value="old('payment_hold_minutes', $service->payment_hold_minutes)" />
+                    <x-form-hint>Optional override: how long an unpaid online booking for this service holds its slot. Leave blank to use the global Booking Rules setting.</x-form-hint>
+                </div>
+
                 <div class="sm:col-span-2 space-y-3">
                     <x-label for="image">Service image</x-label>
                     <div class="flex flex-col gap-4 sm:flex-row sm:items-start">

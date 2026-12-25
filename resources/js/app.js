@@ -507,6 +507,23 @@ document.addEventListener('alpine:init', () => {
 
             return Math.max(0, this.subtotal - Number(this.discount || 0));
         },
+        get advanceDue() {
+            const total = this.payableTotal;
+            const svc = this.selectedService;
+            if (!svc) {
+                return total;
+            }
+            let advance = total;
+            if (svc.advance_type === 'percent') {
+                advance = Math.round(total * Math.min(100, Math.max(0, Number(svc.advance_value || 0)))) / 100;
+            } else if (svc.advance_type === 'fixed') {
+                advance = Math.max(0, Number(svc.advance_value || 0));
+            }
+            return Math.min(total, advance);
+        },
+        get balanceDue() {
+            return Math.max(0, this.payableTotal - this.advanceDue);
+        },
         selectLocation(loc) {
             this.form.location_id = loc.id;
             this.form.start_time = '';

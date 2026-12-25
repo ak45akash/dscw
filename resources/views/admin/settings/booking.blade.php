@@ -50,6 +50,11 @@
                     <x-input type="number" name="max_bookings_per_slot" id="max_bookings_per_slot" :value="old('max_bookings_per_slot', $booking['max_bookings_per_slot'] ?? 2)" required />
                     <x-form-hint>How many overlapping bookings can share the same start time (parallel capacity).</x-form-hint>
                 </div>
+                <div>
+                    <x-label for="payment_hold_minutes" required>Payment hold (minutes)</x-label>
+                    <x-input type="number" min="1" max="60" name="payment_hold_minutes" id="payment_hold_minutes" :value="old('payment_hold_minutes', $booking['payment_hold_minutes'] ?? 5)" required />
+                    <x-form-hint>How long an unpaid online booking holds its slot before it expires and the slot frees up. 3–5 minutes recommended. A service can override this in its own form.</x-form-hint>
+                </div>
                 <div class="sm:col-span-2">
                     <label class="flex items-center gap-2 text-sm">
                         <input type="checkbox" name="require_admin_approval" value="1" @checked(old('require_admin_approval', $booking['require_admin_approval'] ?? false))>

@@ -41,7 +41,12 @@
                         <dl class="mt-4 space-y-3 text-sm">
                             <div class="flex justify-between border-b border-graphite-100 pb-3 dark:border-graphite-800">
                                 <dt class="text-graphite-500">Price from</dt>
-                                <dd class="font-bold text-brand-700 dark:text-brand-300">{{ $service->formattedPrice() }}</dd>
+                                <dd class="font-bold text-brand-700 dark:text-brand-300">
+                                    @if($service->hasDiscount())
+                                        <span class="mr-1 font-medium text-graphite-400 line-through dark:text-graphite-500">{{ $service->formattedOriginalPrice() }}</span>
+                                    @endif
+                                    {{ $service->formattedPrice() }}
+                                </dd>
                             </div>
                             <div class="flex justify-between border-b border-graphite-100 pb-3 dark:border-graphite-800">
                                 <dt class="text-graphite-500">Duration</dt>

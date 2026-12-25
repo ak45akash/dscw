@@ -9,7 +9,7 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 // Release slots held by unpaid online bookings once their payment hold
-// (15–30 min, see BOOKING_PAYMENT_HOLD_MINUTES) lapses.
+// lapses (default 5 min; admin/per-service configurable, can be 3-5).
 Schedule::command('bookings:expire-unpaid-payments')
-    ->everyFiveMinutes()
+    ->everyMinute()
     ->withoutOverlapping();

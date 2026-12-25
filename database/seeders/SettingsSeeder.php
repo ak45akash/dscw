@@ -47,6 +47,7 @@ class SettingsSeeder extends Seeder
             'buffer_minutes' => ['value' => 15, 'type' => 'integer'],
             'max_bookings_per_day' => ['value' => 20, 'type' => 'integer'],
             'max_bookings_per_slot' => ['value' => 2, 'type' => 'integer'],
+            'payment_hold_minutes' => ['value' => 5, 'type' => 'integer'],
             'require_admin_approval' => ['value' => false, 'type' => 'boolean'],
             'auto_confirm_bookings' => ['value' => true, 'type' => 'boolean'],
         ]);

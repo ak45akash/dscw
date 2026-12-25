@@ -28,8 +28,20 @@
                         </dd>
                     </div>
                 @endif
+                @if((float) $booking->service_discount_amount > 0)
+                    <div><dt class="text-graphite-500">Service discount</dt><dd>−₹{{ number_format((float) $booking->service_discount_amount, 0) }}</dd></div>
+                @endif
                 @if((float) $booking->discount_amount > 0)
-                    <div><dt class="text-graphite-500">Discount</dt><dd>−₹{{ number_format((float) $booking->discount_amount, 0) }} @if($booking->coupon_code)({{ $booking->coupon_code }})@endif</dd></div>
+                    <div><dt class="text-graphite-500">Coupon discount</dt><dd>−₹{{ number_format((float) $booking->discount_amount, 0) }} @if($booking->coupon_code)({{ $booking->coupon_code }})@endif</dd></div>
+                @endif
+                @if((float) $booking->advance_amount > 0)
+                    <div><dt class="text-graphite-500">Advance (online)</dt><dd>₹{{ number_format((float) $booking->advance_amount, 0) }}</dd></div>
+                @endif
+                @if((float) $booking->amount_paid > 0)
+                    <div><dt class="text-graphite-500">Paid online</dt><dd>₹{{ number_format((float) $booking->amount_paid, 0) }}</dd></div>
+                @endif
+                @if((float) $booking->balance_due > 0)
+                    <div><dt class="text-graphite-500">Balance due at location</dt><dd>₹{{ number_format((float) $booking->balance_due, 0) }}</dd></div>
                 @endif
                 <div><dt class="text-graphite-500">Location</dt><dd>{{ $booking->location?->name }}</dd></div>
                 <div><dt class="text-graphite-500">Date</dt><dd>{{ $booking->booking_date->format('l, d M Y') }}</dd></div>
@@ -66,9 +78,9 @@
                     @endif
                     @if($booking->payment_status === 'paid' && ! in_array($booking->refund_status, ['pending', 'processed'], true))
                         <form method="POST" action="{{ route('admin.bookings.refund', $booking) }}"
-                              onsubmit="return confirm('Refund the full amount via Razorpay?')">
+                              onsubmit="return confirm('Refund the amount paid online via Razorpay?')">
                             @csrf
-                            <x-button type="submit" class="w-full">Refund {{ $booking->formattedPrice() }}</x-button>
+                            <x-button type="submit" class="w-full">Refund ₹{{ number_format($booking->collectedAmount(), 0) }}</x-button>
                         </form>
                     @endif
                 </div>

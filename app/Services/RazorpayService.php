@@ -54,7 +54,7 @@ class RazorpayService
 
         $response = $this->api()
             ->post(self::API_BASE.'/orders', [
-                'amount' => (int) round(((float) $booking->price) * 100),
+                'amount' => (int) round($booking->onlinePayableAmount() * 100),
                 'currency' => 'INR',
                 'receipt' => $booking->reference,
                 'notes' => [
@@ -103,7 +103,8 @@ class RazorpayService
     }
 
     /**
-     * Full refund of a captured payment.
+     * Refund of the amount actually collected online (the advance, which
+     * may be partial — never more than the customer paid).
      *
      * @return array{id: string, status: string, amount: int}
      */
@@ -122,7 +123,7 @@ class RazorpayService
 
         $response = $this->api()
             ->post(self::API_BASE.'/payments/'.urlencode($booking->razorpay_payment_id).'/refund', [
-                'amount' => (int) round(((float) $booking->price) * 100),
+                'amount' => (int) round($booking->collectedAmount() * 100),
                 'notes' => [
                     'booking_reference' => $booking->reference,
                 ],
@@ -137,7 +138,7 @@ class RazorpayService
         return [
             'id' => $data['id'],
             'status' => $data['status'] ?? Booking::REFUND_PENDING,
-            'amount' => (int) ($data['amount'] ?? round(((float) $booking->price) * 100)),
+            'amount' => (int) ($data['amount'] ?? round($booking->collectedAmount() * 100)),
         ];
     }
 

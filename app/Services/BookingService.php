@@ -80,7 +80,11 @@ class BookingService
             $paymentStatus = Booking::PAYMENT_PENDING;
         }
 
-        $basePrice = (float) $service->price + (float) $addons->sum('price');
+        // Pricing order: service discount first (on the service price only),
+        // then add-ons, then coupon on the discounted subtotal. The advance
+        // rule is applied last, on the final total.
+        $serviceDiscount = $service->discountAmount();
+        $basePrice = $service->discountedPrice() + (float) $addons->sum('price');
         $totalDuration = (int) $service->duration_minutes + $extraDuration;
 
         // Capacity check and insert happen in one transaction. Locking the
@@ -90,7 +94,7 @@ class BookingService
         // seat cannot both pass the availability check. The availability
         // re-check must be the first plain read after the lock so it sees
         // bookings committed by whoever held the lock before us.
-        $booking = DB::transaction(function () use ($data, $location, $service, $addons, $date, $startTime, $extraDuration, $status, $paymentMethod, $paymentStatus, $basePrice, $totalDuration) {
+        $booking = DB::transaction(function () use ($data, $location, $service, $addons, $date, $startTime, $extraDuration, $status, $paymentMethod, $paymentStatus, $basePrice, $serviceDiscount, $totalDuration) {
             Location::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
 
             $slots = $this->availability->slotsFor($location, $service, $date, $extraDuration);
@@ -119,6 +123,11 @@ class BookingService
                 $couponCode = $applied['coupon']->code;
             }
 
+            $total = max(0, round($basePrice - $discount, 2));
+            $advance = $paymentMethod === Booking::PAYMENT_ONLINE
+                ? $service->advanceAmountFor($total)
+                : 0.0;
+
             $booking = Booking::query()->create([
                 'reference' => $this->generateReference(),
                 'location_id' => $location->id,
@@ -134,14 +143,18 @@ class BookingService
                 'start_time' => $startTime->format('H:i:s'),
                 'end_time' => $endTime->format('H:i:s'),
                 'duration_minutes' => $totalDuration,
-                'price' => max(0, round($basePrice - $discount, 2)),
+                'price' => $total,
                 'discount_amount' => $discount,
+                'service_discount_amount' => $serviceDiscount,
+                'advance_amount' => $advance,
+                'amount_paid' => 0,
+                'balance_due' => max(0, round($total - $advance, 2)),
                 'coupon_code' => $couponCode,
                 'status' => $status,
                 'payment_method' => $paymentMethod,
                 'payment_status' => $paymentStatus,
                 'payment_expires_at' => $paymentMethod === Booking::PAYMENT_ONLINE
-                    ? now()->addMinutes(Booking::paymentHoldMinutes())
+                    ? now()->addMinutes($service->effectivePaymentHoldMinutes())
                     : null,
                 'confirmed_at' => $status === Booking::STATUS_CONFIRMED ? now() : null,
             ]);
@@ -275,8 +288,12 @@ class BookingService
             $newlyConfirmed = $status === Booking::STATUS_CONFIRMED
                 && $locked->status !== Booking::STATUS_CONFIRMED;
 
+            $collected = $locked->onlinePayableAmount();
+
             $locked->update([
                 'razorpay_payment_id' => $paymentId,
+                'amount_paid' => $collected,
+                'balance_due' => max(0, round((float) $locked->price - $collected, 2)),
                 'payment_status' => Booking::PAYMENT_PAID,
                 'paid_at' => $locked->paid_at ?? now(),
                 'payment_expires_at' => null,
@@ -345,7 +362,7 @@ class BookingService
         }
 
         $amount = $entity['amount'] ?? null;
-        if ($amount !== null && (int) $amount !== (int) round(((float) $booking->price) * 100)) {
+        if ($amount !== null && (int) $amount !== (int) round($booking->onlinePayableAmount() * 100)) {
             Log::warning('Razorpay webhook amount mismatch; booking not marked paid', [
                 'reference' => $booking->reference,
             ]);

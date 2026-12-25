@@ -34,7 +34,7 @@ class ServiceController extends Controller
     public function create(): View
     {
         return view('admin.services.form', [
-            'service' => new Service(['is_active' => true, 'duration_minutes' => 60, 'price' => 0]),
+            'service' => new Service(['is_active' => true, 'duration_minutes' => 60, 'price' => 0, 'advance_type' => 'full', 'discount_type' => 'none']),
             'categories' => ServiceCategory::query()->orderBy('display_order')->get(),
         ]);
     }
@@ -93,6 +93,11 @@ class ServiceController extends Controller
             'short_description' => ['required', 'string', 'max:500'],
             'description' => ['required', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
+            'payment_hold_minutes' => ['nullable', 'integer', 'min:1', 'max:60'],
+            'advance_type' => ['sometimes', 'nullable', 'in:full,percent,fixed'],
+            'advance_value' => ['nullable', 'numeric', 'min:0'],
+            'discount_type' => ['sometimes', 'nullable', 'in:none,percent,fixed'],
+            'discount_value' => ['nullable', 'numeric', 'min:0'],
             'duration_days' => ['nullable', 'integer', 'min:0', 'max:14'],
             'duration_hours' => ['nullable', 'integer', 'min:0', 'max:23'],
             'duration_part_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
@@ -111,6 +116,11 @@ class ServiceController extends Controller
             'display_order' => (int) $request->input('display_order', $service?->display_order ?? 0),
         ];
 
+        // Defaults preserve previous behaviour when fields are absent.
+        $data['advance_type'] = $data['advance_type'] ?? Service::ADVANCE_FULL;
+        $data['discount_type'] = $data['discount_type'] ?? Service::DISCOUNT_NONE;
+        $this->validatePricingRules($data);
+
         $data['duration_minutes'] = $this->resolveDurationMinutes($request);
         unset(
             $data['duration_days'],
@@ -124,6 +134,43 @@ class ServiceController extends Controller
         $data['description'] = $this->htmlSanitizer->sanitize($data['description']);
 
         return $data;
+    }
+
+    /**
+     * Advance/discount rules are per service and fully admin-controlled:
+     * advance = full | percent of total | flat ₹; discount = none |
+     * percent | flat ₹ off the service price (before coupons).
+     */
+    private function validatePricingRules(array &$data): void
+    {
+        if ($data['advance_type'] === Service::ADVANCE_FULL) {
+            $data['advance_value'] = null;
+        } elseif ($data['advance_type'] === Service::ADVANCE_PERCENT) {
+            if (! isset($data['advance_value']) || (float) $data['advance_value'] < 1 || (float) $data['advance_value'] > 100) {
+                throw ValidationException::withMessages([
+                    'advance_value' => 'Advance percentage must be between 1 and 100.',
+                ]);
+            }
+        } elseif (! isset($data['advance_value']) || (float) $data['advance_value'] < 1) {
+            throw ValidationException::withMessages([
+                'advance_value' => 'Enter the flat advance amount in ₹ (at least ₹1).',
+            ]);
+        }
+
+        if ($data['discount_type'] === Service::DISCOUNT_NONE) {
+            $data['discount_value'] = null;
+        } elseif ($data['discount_type'] === Service::DISCOUNT_PERCENT) {
+            if (! isset($data['discount_value']) || (float) $data['discount_value'] < 1 || (float) $data['discount_value'] > 100) {
+                throw ValidationException::withMessages([
+                    'discount_value' => 'Discount percentage must be between 1 and 100.',
+                ]);
+            }
+        } elseif (! isset($data['discount_value']) || (float) $data['discount_value'] < 1
+            || (float) $data['discount_value'] >= (float) $data['price']) {
+            throw ValidationException::withMessages([
+                'discount_value' => 'Flat discount must be at least ₹1 and less than the service price.',
+            ]);
+        }
     }
 
     private function resolveImage(Request $request, ?Service $service = null): ?string

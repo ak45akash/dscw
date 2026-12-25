@@ -110,7 +110,9 @@ class BookingController extends Controller
                     'customer_name' => $booking->customer_name,
                     'customer_email' => $booking->customer_email,
                     'customer_phone' => $booking->customer_phone,
-                    'amount' => (float) $booking->price,
+                    'amount' => $booking->onlinePayableAmount(),
+                    'total' => (float) $booking->price,
+                    'balance_due' => (float) $booking->balance_due,
                     'service' => $booking->service?->name,
                 ],
             ]);
@@ -162,7 +164,8 @@ class BookingController extends Controller
 
         $service = Service::query()->active()->findOrFail($data['service_id']);
         $addons = $this->bookingService->resolveAddons($service, $data['addon_ids'] ?? []);
-        $subtotal = (float) $service->price + (float) $addons->sum('price');
+        // Coupon applies after the service's own discount.
+        $subtotal = $service->discountedPrice() + (float) $addons->sum('price');
 
         try {
             $applied = $this->coupons->apply($data['code'], $subtotal);

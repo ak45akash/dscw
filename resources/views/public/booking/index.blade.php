@@ -24,7 +24,11 @@
                         'services' => $services->map(fn ($s) => [
                             'id' => $s->id,
                             'name' => $s->name,
-                            'price' => (float) $s->price,
+                            'price' => $s->discountedPrice(),
+                            'original_price' => (float) $s->price,
+                            'has_discount' => $s->hasDiscount(),
+                            'advance_type' => $s->advance_type ?? 'full',
+                            'advance_value' => (float) ($s->advance_value ?? 0),
                             'duration' => $s->formattedDuration(),
                             'short' => $s->short_description,
                             'category' => $s->category?->name,
@@ -113,7 +117,10 @@
                                             <div class="mt-1 text-sm text-graphite-500 dark:text-graphite-400" x-text="svc.short"></div>
                                             <div class="mt-2 text-xs text-graphite-400 dark:text-graphite-500" x-text="svc.duration"></div>
                                         </div>
-                                        <div class="shrink-0 text-lg font-bold text-brand-700 dark:text-accent-400" x-text="'₹' + Number(svc.price).toLocaleString('en-IN')"></div>
+                                        <div class="shrink-0 text-lg font-bold text-brand-700 dark:text-accent-400">
+                                            <span x-show="svc.has_discount" class="mr-1 text-sm font-medium text-graphite-400 line-through dark:text-graphite-500" x-text="'₹' + Number(svc.original_price).toLocaleString('en-IN')"></span>
+                                            <span x-text="'₹' + Number(svc.price).toLocaleString('en-IN')"></span>
+                                        </div>
                                     </button>
                                 </template>
                             </div>
@@ -227,7 +234,11 @@
                                     Subtotal <span x-text="'₹' + Number(subtotal).toLocaleString('en-IN')"></span>
                                     − discount <span x-text="'₹' + Number(discount).toLocaleString('en-IN')"></span>
                                 </p>
-                                <p class="mt-2 text-lg font-bold text-brand-700 dark:text-accent-400" x-text="'₹' + Number(payableTotal).toLocaleString('en-IN')"></p>
+                                <p class="mt-2 text-lg font-bold text-brand-700 dark:text-accent-400" x-text="'Total ₹' + Number(payableTotal).toLocaleString('en-IN')"></p>
+                                <p class="mt-1 text-sm text-graphite-500 dark:text-graphite-400" x-show="form.payment_method === 'online' && advanceDue < payableTotal">
+                                    Pay advance <span class="font-semibold" x-text="'₹' + Number(advanceDue).toLocaleString('en-IN')"></span> online to confirm ·
+                                    balance <span class="font-semibold" x-text="'₹' + Number(balanceDue).toLocaleString('en-IN')"></span> at the location
+                                </p>
                             </div>
 
                             <div class="mt-6 grid gap-3 sm:grid-cols-2">
@@ -252,7 +263,7 @@
                                         : 'border-graphite-200 dark:border-graphite-700'"
                                 >
                                     <div class="font-semibold text-graphite-900 dark:text-white">Pay online</div>
-                                    <div class="mt-1 text-sm text-graphite-500 dark:text-graphite-400" x-text="razorpayEnabled ? 'Secure checkout via Razorpay' : 'Online payments not configured yet'"></div>
+                                    <div class="mt-1 text-sm text-graphite-500 dark:text-graphite-400" x-text="razorpayEnabled ? (advanceDue < payableTotal ? 'Pay ₹' + Number(advanceDue).toLocaleString('en-IN') + ' advance via Razorpay' : 'Secure checkout via Razorpay') : 'Online payments not configured yet'"></div>
                                 </button>
                             </div>
 

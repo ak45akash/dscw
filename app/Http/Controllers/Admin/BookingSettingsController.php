@@ -35,6 +35,7 @@ class BookingSettingsController extends Controller
             'buffer_minutes' => ['required', 'integer', 'min:0', 'max:120'],
             'max_bookings_per_day' => ['required', 'integer', 'min:1', 'max:500'],
             'max_bookings_per_slot' => ['required', 'integer', 'min:1', 'max:50'],
+            'payment_hold_minutes' => ['required', 'integer', 'min:1', 'max:60'],
             'require_admin_approval' => ['sometimes', 'boolean'],
             'auto_confirm_bookings' => ['sometimes', 'boolean'],
             'razorpay_enabled' => ['sometimes', 'boolean'],
@@ -53,6 +54,7 @@ class BookingSettingsController extends Controller
             'buffer_minutes' => ['value' => $validated['buffer_minutes'], 'type' => 'integer'],
             'max_bookings_per_day' => ['value' => $validated['max_bookings_per_day'], 'type' => 'integer'],
             'max_bookings_per_slot' => ['value' => $validated['max_bookings_per_slot'], 'type' => 'integer'],
+            'payment_hold_minutes' => ['value' => $validated['payment_hold_minutes'], 'type' => 'integer'],
             'require_admin_approval' => ['value' => $request->boolean('require_admin_approval'), 'type' => 'boolean'],
             'auto_confirm_bookings' => ['value' => $request->boolean('auto_confirm_bookings'), 'type' => 'boolean'],
         ]);

@@ -42,7 +42,8 @@ class Booking extends Model
         'reference', 'location_id', 'service_id', 'coupon_id', 'customer_name', 'customer_email',
         'customer_phone', 'vehicle_make_model', 'vehicle_plate', 'notes',
         'booking_date', 'start_time', 'end_time', 'duration_minutes', 'price',
-        'discount_amount', 'coupon_code',
+        'discount_amount', 'service_discount_amount', 'advance_amount',
+        'amount_paid', 'balance_due', 'coupon_code',
         'status', 'payment_method', 'payment_status', 'razorpay_order_id',
         'razorpay_payment_id', 'payment_expires_at', 'paid_at',
         'razorpay_refund_id', 'refund_status', 'refund_amount', 'refunded_at',
@@ -56,6 +57,10 @@ class Booking extends Model
             'booking_date' => 'date',
             'price' => 'decimal:2',
             'discount_amount' => 'decimal:2',
+            'service_discount_amount' => 'decimal:2',
+            'advance_amount' => 'decimal:2',
+            'amount_paid' => 'decimal:2',
+            'balance_due' => 'decimal:2',
             'payment_expires_at' => 'datetime',
             'paid_at' => 'datetime',
             'refund_amount' => 'decimal:2',
@@ -92,10 +97,42 @@ class Booking extends Model
         return $query->whereNotIn('status', [self::STATUS_CANCELLED]);
     }
 
-    /** Minutes an unpaid online booking holds its slot (clamped to 15–30). */
-    public static function paymentHoldMinutes(): int
+    /**
+     * Minutes an unpaid online booking holds its slot. Resolution order:
+     * per-service override, then the admin Booking Rules setting, then the
+     * config/env default (5). Clamped to a sane 1–60 range.
+     */
+    public static function paymentHoldMinutes(?Service $service = null): int
     {
-        return max(15, min(30, (int) config('dscw.booking.payment_hold_minutes', 20)));
+        $minutes = $service?->payment_hold_minutes;
+
+        if ($minutes === null) {
+            $minutes = app(\App\Services\SettingsService::class)
+                ->get('booking', 'payment_hold_minutes');
+        }
+
+        if ($minutes === null || $minutes === '') {
+            $minutes = config('dscw.booking.payment_hold_minutes', 5);
+        }
+
+        return max(1, min(60, (int) $minutes));
+    }
+
+    /** Amount Razorpay must collect online for this booking. */
+    public function onlinePayableAmount(): float
+    {
+        $advance = (float) ($this->advance_amount ?? 0);
+
+        // Legacy bookings (created before advance rules) pay the full price.
+        return $advance > 0 ? $advance : (float) $this->price;
+    }
+
+    /** Amount actually collected online (refund ceiling). */
+    public function collectedAmount(): float
+    {
+        $paid = (float) ($this->amount_paid ?? 0);
+
+        return $paid > 0 ? $paid : (float) $this->price;
     }
 
     /**

@@ -36,7 +36,12 @@
         </p>
 
         <div class="mt-5 flex items-center justify-between gap-3 border-t border-graphite-100 pt-4 dark:border-graphite-800">
-            <div class="text-lg font-bold text-brand-700 dark:text-accent-400 sm:text-xl">{{ $service->formattedPrice() }}</div>
+            <div class="text-lg font-bold text-brand-700 dark:text-accent-400 sm:text-xl">
+                @if($service->hasDiscount())
+                    <span class="mr-1 text-sm font-medium text-graphite-400 line-through dark:text-graphite-500">{{ $service->formattedOriginalPrice() }}</span>
+                @endif
+                {{ $service->formattedPrice() }}
+            </div>
             <a
                 href="{{ route('booking.index', ['service' => $service->slug]) }}"
                 class="inline-flex items-center rounded-lg bg-brand-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-brand-700"

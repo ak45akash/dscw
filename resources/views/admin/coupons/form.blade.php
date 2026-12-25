@@ -11,8 +11,8 @@
                 <div>
                     <x-label for="type" required>Type</x-label>
                     <select name="type" id="type" class="form-input" required>
-                        <option value="percent" @selected(old('type', $coupon->type) === 'percent')>Percent (%)</option>
-                        <option value="fixed" @selected(old('type', $coupon->type) === 'fixed')>Fixed amount (₹)</option>
+                        <option value="percent" @selected(old('type', $coupon->type) === 'percent')>Percentage (%)</option>
+                        <option value="fixed" @selected(old('type', $coupon->type) === 'fixed')>Flat amount (₹)</option>
                     </select>
                 </div>
                 <div>
