@@ -22,6 +22,24 @@
     })"
 >
     <x-label :for="$id" required>Duration</x-label>
+    <div class="mb-3">
+        <label for="duration_preset" class="mb-1 block text-xs font-medium text-graphite-500">Quick select</label>
+        <select id="duration_preset" class="form-input" x-model.number="preset" @change="applyPreset()">
+            <option value="0">Custom (set days / hours / minutes below)</option>
+            <option value="30">30 minutes</option>
+            <option value="45">45 minutes</option>
+            <option value="60">1 hour</option>
+            <option value="90">1.5 hours</option>
+            <option value="120">2 hours</option>
+            <option value="180">3 hours</option>
+            <option value="240">4 hours</option>
+            <option value="360">6 hours</option>
+            <option value="480">8 hours</option>
+            <option value="720">12 hours</option>
+            <option value="1440">1 day</option>
+            <option value="2880">2 days</option>
+        </select>
+    </div>
     <div class="grid grid-cols-3 gap-3">
         <div>
             <label for="duration_days" class="mb-1 block text-xs font-medium text-graphite-500">Days</label>

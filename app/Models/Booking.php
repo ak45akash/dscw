@@ -41,7 +41,7 @@ class Booking extends Model
     protected $fillable = [
         'reference', 'location_id', 'service_id', 'coupon_id', 'customer_name', 'customer_email',
         'customer_phone', 'vehicle_make_model', 'vehicle_plate', 'notes',
-        'booking_date', 'start_time', 'end_time', 'duration_minutes', 'price',
+        'booking_date', 'start_time', 'end_time', 'ends_at', 'duration_minutes', 'price',
         'discount_amount', 'service_discount_amount', 'advance_amount',
         'amount_paid', 'balance_due', 'coupon_code',
         'status', 'payment_method', 'payment_status', 'razorpay_order_id',
@@ -55,6 +55,7 @@ class Booking extends Model
     {
         return [
             'booking_date' => 'date',
+            'ends_at' => 'datetime',
             'price' => 'decimal:2',
             'discount_amount' => 'decimal:2',
             'service_discount_amount' => 'decimal:2',
@@ -161,6 +162,18 @@ class Booking extends Model
                         ->whereNull('payment_expires_at')
                         ->where('created_at', '<=', $legacyCutoff));
             });
+    }
+
+    public function startsAt(): \Carbon\Carbon
+    {
+        return \Carbon\Carbon::parse($this->booking_date->toDateString().' '.$this->start_time);
+    }
+
+    public function endsAt(): \Carbon\Carbon
+    {
+        return $this->ends_at
+            ? $this->ends_at->copy()
+            : $this->startsAt()->addMinutes(max(0, (int) $this->duration_minutes));
     }
 
     public function isPaid(): bool

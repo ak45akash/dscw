@@ -33,6 +33,18 @@
                 </div>
                 <x-duration-input :total-minutes="old('duration_minutes', $service->duration_minutes ?? 60)" />
 
+                <div>
+                    <x-label for="slot_capacity">Slots per time batch</x-label>
+                    <select name="slot_capacity" id="slot_capacity" class="form-input">
+                        @foreach([1, 2, 3, 4, 5, 6, 8, 10, 15, 20, 25, 30, 40, 50] as $capacityOption)
+                            <option value="{{ $capacityOption }}" @selected((int) old('slot_capacity', $service->slot_capacity ?? 1) === $capacityOption)>
+                                {{ $capacityOption }} {{ $capacityOption === 1 ? 'booking' : 'bookings' }} at the same time
+                            </option>
+                        @endforeach
+                    </select>
+                    <x-form-hint>How many bookings of this service can run at the same time (for example 4 if four workers can do it together). Set separately for every service.</x-form-hint>
+                </div>
+
                 <div class="sm:col-span-2">
                     <h3 class="text-lg font-semibold">Discount, advance &amp; slot hold</h3>
                     <x-form-hint>Per-service pricing controls. Discount applies first, then any coupon. Advance is what the customer pays online to confirm the slot; the balance is due at the location.</x-form-hint>

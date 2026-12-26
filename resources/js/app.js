@@ -171,6 +171,18 @@ document.addEventListener('alpine:init', () => {
         minutes: Number(config.minutes || 0),
         minTotal: Number(config.minTotal || 15),
         maxTotal: Number(config.maxTotal || 20160),
+        preset: 0,
+        init() {
+            const presets = [30, 45, 60, 90, 120, 180, 240, 360, 480, 720, 1440, 2880];
+            this.preset = presets.includes(this.totalMinutes) ? this.totalMinutes : 0;
+        },
+        applyPreset() {
+            const total = Number(this.preset) || 0;
+            if (!total) return;
+            this.days = Math.floor(total / 1440);
+            this.hours = Math.floor((total % 1440) / 60);
+            this.minutes = total % 60;
+        },
         get totalMinutes() {
             return (this.days * 24 * 60) + (this.hours * 60) + this.minutes;
         },
@@ -191,6 +203,7 @@ document.addEventListener('alpine:init', () => {
             return `Total: ${label} (${this.totalMinutes} minutes).`;
         },
         normalize() {
+            this.preset = 0;
             this.days = Math.max(0, Math.min(14, Number(this.days) || 0));
             this.hours = Math.max(0, Math.min(23, Number(this.hours) || 0));
             this.minutes = Math.max(0, Math.min(59, Number(this.minutes) || 0));

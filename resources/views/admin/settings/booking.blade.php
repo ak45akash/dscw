@@ -46,9 +46,8 @@
                     <x-form-hint>Hard cap on total appointments per location per calendar day.</x-form-hint>
                 </div>
                 <div>
-                    <x-label for="max_bookings_per_slot" required>Max bookings / slot</x-label>
-                    <x-input type="number" name="max_bookings_per_slot" id="max_bookings_per_slot" :value="old('max_bookings_per_slot', $booking['max_bookings_per_slot'] ?? 2)" required />
-                    <x-form-hint>How many overlapping bookings can share the same start time (parallel capacity).</x-form-hint>
+                    <x-label>Slots per time batch</x-label>
+                    <x-form-hint>Set per service in Admin &gt; Services &gt; Edit ("Slots per time batch") — for example 4 for Basic Wash and 1 for PPF, depending on how many workers can do that service at the same time.</x-form-hint>
                 </div>
                 <div>
                     <x-label for="payment_hold_minutes" required>Payment hold (minutes)</x-label>

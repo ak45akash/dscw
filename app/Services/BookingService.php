@@ -107,7 +107,7 @@ class BookingService
                 throw new InvalidArgumentException('The selected time slot is no longer available.');
             }
 
-            $endTime = Carbon::parse($data['booking_date'].' '.$match['end']);
+            $endTime = $startTime->copy()->addMinutes($totalDuration);
             $discount = 0.0;
             $couponId = null;
             $couponCode = null;
@@ -145,6 +145,7 @@ class BookingService
                 'booking_date' => $date->toDateString(),
                 'start_time' => $startTime->format('H:i:s'),
                 'end_time' => $endTime->format('H:i:s'),
+                'ends_at' => $endTime->toDateTimeString(),
                 'duration_minutes' => $totalDuration,
                 'price' => $total,
                 'discount_amount' => $discount,

@@ -60,7 +60,7 @@
                     </div>
                     <div>
                         <dt class="text-graphite-500 dark:text-graphite-400">Time</dt>
-                        <dd class="font-semibold text-graphite-900 dark:text-white">{{ \Carbon\Carbon::parse($booking->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($booking->end_time)->format('g:i A') }}</dd>
+                        <dd class="font-semibold text-graphite-900 dark:text-white">{{ \Carbon\Carbon::parse($booking->start_time)->format('g:i A') }} – {{ $booking->endsAt()->isSameDay($booking->startsAt()) ? $booking->endsAt()->format('g:i A') : $booking->endsAt()->format('D, M j g:i A') }}</dd>
                     </div>
                     <div class="sm:col-span-2">
                         <dt class="text-graphite-500 dark:text-graphite-400">Vehicle</dt>

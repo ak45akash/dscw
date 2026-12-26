@@ -51,32 +51,51 @@ class AvailabilityService
 
         $interval = max(15, (int) $this->settings->get('booking', 'slot_interval_minutes', 60));
         $buffer = (int) $this->settings->get('booking', 'buffer_minutes', 15);
-        $maxPerSlot = (int) $this->settings->get('booking', 'max_bookings_per_slot', 2);
+        // Capacity is per service (admin-controlled): how many bookings of
+        // THIS service may overlap in one time batch. Other services have
+        // their own workers/capacity and do not consume this service's seats.
+        $capacity = $service->effectiveSlotCapacity();
         $maxPerDay = (int) $this->settings->get('booking', 'max_bookings_per_day', 20);
         $duration = max(15, (int) $service->duration_minutes + max(0, $extraDurationMinutes));
 
-        $dayBookings = Booking::query()
+        $dayCount = Booking::query()
             ->where('location_id', $location->id)
             ->whereDate('booking_date', $date->toDateString())
-            // Stale unpaid online holds do not consume capacity, even before
-            // the expiry command has cancelled them.
             ->occupyingSlot()
-            ->get();
+            ->count();
 
-        if ($dayBookings->count() >= $maxPerDay) {
+        if ($dayCount >= $maxPerDay) {
             return [];
         }
+
+        // Bookings that could overlap a slot starting on $date, including
+        // long services (12 hours / 1 day+) started on earlier days.
+        // Cancelled/expired bookings are excluded, so a cancelled slot is
+        // available again immediately.
+        $candidates = Booking::query()
+            ->where('location_id', $location->id)
+            ->where('service_id', $service->id)
+            ->whereDate('booking_date', '>=', $date->copy()->subDays(15)->toDateString())
+            ->whereDate('booking_date', '<=', $date->toDateString())
+            ->occupyingSlot()
+            ->get();
 
         $partialBlocks = $this->partialBlocks($location->id, $date);
 
         $open = Carbon::parse($date->toDateString().' '.$hours->opens_at);
         $close = Carbon::parse($date->toDateString().' '.$hours->closes_at);
         $now = now();
+        $windowMinutes = max(0, (int) $open->diffInMinutes($close));
 
         $slots = [];
         $cursor = $open->copy();
 
-        while ($cursor->copy()->addMinutes($duration)->lte($close)) {
+        // Normal services must finish by closing time. Services longer
+        // than the working day (e.g. 12 hours, 1 day) may start any time
+        // during working hours and finish after close / next day.
+        while ($duration <= $windowMinutes
+            ? $cursor->copy()->addMinutes($duration)->lte($close)
+            : $cursor->lt($close)) {
             $slotStart = $cursor->copy();
             $slotEnd = $cursor->copy()->addMinutes($duration);
 
@@ -90,24 +109,27 @@ class AvailabilityService
                 continue;
             }
 
-            $overlapping = $dayBookings->filter(function (Booking $booking) use ($slotStart, $slotEnd, $buffer) {
-                $existingStart = Carbon::parse($booking->booking_date->toDateString().' '.$booking->start_time);
-                $existingEnd = Carbon::parse($booking->booking_date->toDateString().' '.$booking->end_time)
-                    ->addMinutes($buffer);
-
+            $overlapping = $candidates->filter(function (Booking $booking) use ($slotStart, $slotEnd, $buffer) {
+                $existingStart = $booking->startsAt();
+                $existingEnd = $booking->endsAt()->addMinutes($buffer);
                 $proposedEnd = $slotEnd->copy()->addMinutes($buffer);
 
                 return $slotStart->lt($existingEnd) && $proposedEnd->gt($existingStart);
             });
 
-            if ($overlapping->count() >= $maxPerSlot) {
+            if ($overlapping->count() >= $capacity) {
                 continue;
             }
 
             $slots[] = [
                 'start' => $slotStart->format('H:i'),
                 'end' => $slotEnd->format('H:i'),
-                'label' => $slotStart->format('g:i A').' – '.$slotEnd->format('g:i A'),
+                'end_date' => $slotEnd->toDateString(),
+                'label' => $slotStart->format('g:i A').' – '
+                    .($slotEnd->isSameDay($slotStart)
+                        ? $slotEnd->format('g:i A')
+                        : $slotEnd->format('D, M j g:i A')),
+                'remaining' => $capacity - $overlapping->count(),
             ];
         }
 

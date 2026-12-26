@@ -25,7 +25,7 @@ class Service extends Model
 
     protected $fillable = [
         'service_category_id', 'name', 'slug', 'short_description', 'description',
-        'price', 'duration_minutes', 'payment_hold_minutes',
+        'price', 'duration_minutes', 'slot_capacity', 'payment_hold_minutes',
         'advance_type', 'advance_value', 'discount_type', 'discount_value',
         'image', 'is_featured', 'featured_order',
         'is_active', 'display_order', 'meta_title', 'meta_description',
@@ -35,6 +35,7 @@ class Service extends Model
     {
         return [
             'price' => 'decimal:2',
+            'slot_capacity' => 'integer',
             'payment_hold_minutes' => 'integer',
             'advance_value' => 'decimal:2',
             'discount_value' => 'decimal:2',
@@ -112,6 +113,12 @@ class Service extends Model
         };
 
         return min($total, $advance);
+    }
+
+    /** Bookings of this service allowed to overlap in one time batch. */
+    public function effectiveSlotCapacity(): int
+    {
+        return max(1, min(50, (int) ($this->slot_capacity ?? 1)));
     }
 
     /** Slot hold for this service: its override, else the global setting. */

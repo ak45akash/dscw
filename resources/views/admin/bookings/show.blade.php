@@ -45,7 +45,7 @@
                 @endif
                 <div><dt class="text-graphite-500">Location</dt><dd>{{ $booking->location?->name }}</dd></div>
                 <div><dt class="text-graphite-500">Date</dt><dd>{{ $booking->booking_date->format('l, d M Y') }}</dd></div>
-                <div><dt class="text-graphite-500">Time</dt><dd>{{ \Carbon\Carbon::parse($booking->start_time)->format('g:i A') }} – {{ \Carbon\Carbon::parse($booking->end_time)->format('g:i A') }}</dd></div>
+                <div><dt class="text-graphite-500">Time</dt><dd>{{ \Carbon\Carbon::parse($booking->start_time)->format('g:i A') }} – {{ $booking->endsAt()->isSameDay($booking->startsAt()) ? $booking->endsAt()->format('g:i A') : $booking->endsAt()->format('D, M j g:i A') }}</dd></div>
                 <div><dt class="text-graphite-500">Payment</dt><dd>{{ $booking->payment_method === 'online' ? 'Online (Razorpay)' : 'Pay at location' }}</dd></div>
                 @if($booking->notes)
                     <div class="sm:col-span-2"><dt class="text-graphite-500">Notes</dt><dd>{{ $booking->notes }}</dd></div>

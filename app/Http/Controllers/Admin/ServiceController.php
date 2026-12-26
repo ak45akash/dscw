@@ -34,7 +34,7 @@ class ServiceController extends Controller
     public function create(): View
     {
         return view('admin.services.form', [
-            'service' => new Service(['is_active' => true, 'duration_minutes' => 60, 'price' => 0, 'advance_type' => 'full', 'discount_type' => 'none']),
+            'service' => new Service(['is_active' => true, 'duration_minutes' => 60, 'slot_capacity' => 1, 'price' => 0, 'advance_type' => 'full', 'discount_type' => 'none']),
             'categories' => ServiceCategory::query()->orderBy('display_order')->get(),
         ]);
     }
@@ -93,6 +93,7 @@ class ServiceController extends Controller
             'short_description' => ['required', 'string', 'max:500'],
             'description' => ['required', 'string'],
             'price' => ['required', 'numeric', 'min:0'],
+            'slot_capacity' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:50'],
             'payment_hold_minutes' => ['nullable', 'integer', 'min:1', 'max:60'],
             'advance_type' => ['sometimes', 'nullable', 'in:full,percent,fixed'],
             'advance_value' => ['nullable', 'numeric', 'min:0'],
@@ -117,6 +118,7 @@ class ServiceController extends Controller
         ];
 
         // Defaults preserve previous behaviour when fields are absent.
+        $data['slot_capacity'] = max(1, min(50, (int) ($data['slot_capacity'] ?? $service?->slot_capacity ?? 1)));
         $data['advance_type'] = $data['advance_type'] ?? Service::ADVANCE_FULL;
         $data['discount_type'] = $data['discount_type'] ?? Service::DISCOUNT_NONE;
         $this->validatePricingRules($data);
