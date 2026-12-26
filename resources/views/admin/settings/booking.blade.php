@@ -78,6 +78,45 @@
         </x-card>
 
         <x-card>
+            <h3 class="mb-4 text-lg font-semibold">Cancellation policy</h3>
+            <div class="grid gap-4 sm:grid-cols-2">
+                <div class="sm:col-span-2">
+                    <label class="flex items-center gap-2 text-sm">
+                        <input type="checkbox" name="cancellation_enabled" value="1" @checked(old('cancellation_enabled', $booking['cancellation_enabled'] ?? false))>
+                        Cancellation policy (customer can cancel online)
+                    </label>
+                    <x-form-hint>OFF (default): no cancel link anywhere — customers are asked to call/WhatsApp to cancel, and refunds stay manual from the admin panel. ON: confirmation email/page gets a secure cancel link and refunds follow the rules below automatically.</x-form-hint>
+                </div>
+                <div>
+                    <x-label for="cancellation_full_refund_hours" required>Full refund if cancelled before (hours)</x-label>
+                    <x-input type="number" min="0" max="720" name="cancellation_full_refund_hours" id="cancellation_full_refund_hours" :value="old('cancellation_full_refund_hours', $booking['cancellation_full_refund_hours'] ?? 24)" required />
+                    <x-form-hint>E.g. 24 = cancel at least 24 hours before the slot for a 100% refund of the amount paid online.</x-form-hint>
+                </div>
+                <div>
+                    <x-label for="cancellation_no_show_refund_percent" required>No-show refund (%)</x-label>
+                    <x-input type="number" min="0" max="100" step="any" name="cancellation_no_show_refund_percent" id="cancellation_no_show_refund_percent" :value="old('cancellation_no_show_refund_percent', $booking['cancellation_no_show_refund_percent'] ?? 0)" required />
+                    <x-form-hint>Refund % if the customer cancels at/after the slot start time. 0 = no refund for no-show.</x-form-hint>
+                </div>
+                <div>
+                    <x-label for="cancellation_late_type" required>Late cancellation rule</x-label>
+                    <select name="cancellation_late_type" id="cancellation_late_type" class="w-full rounded-lg border border-graphite-300 bg-white px-3 py-2 text-sm dark:border-graphite-600 dark:bg-graphite-800">
+                        <option value="percent" @selected(old('cancellation_late_type', $booking['cancellation_late_type'] ?? 'percent') === 'percent')>Refund a percentage</option>
+                        <option value="flat_charge" @selected(old('cancellation_late_type', $booking['cancellation_late_type'] ?? 'percent') === 'flat_charge')>Flat cancellation charge (₹)</option>
+                    </select>
+                    <x-form-hint>Applies when cancelling after the full-refund window but before the slot.</x-form-hint>
+                </div>
+                <div>
+                    <x-label for="cancellation_late_value" required>Late rule value</x-label>
+                    <x-input type="number" min="0" step="any" name="cancellation_late_value" id="cancellation_late_value" :value="old('cancellation_late_value', $booking['cancellation_late_value'] ?? 50)" required />
+                    <x-form-hint>Percentage mode: % refunded (e.g. 50). Flat mode: ₹ charge deducted from the refund (e.g. 100).</x-form-hint>
+                </div>
+                <div class="sm:col-span-2">
+                    <x-form-hint>Note: Razorpay does not return its payment fee on refunds — even a 100% refund costs the business the fee charged on the original payment. Keep that in mind while setting this policy.</x-form-hint>
+                </div>
+            </div>
+        </x-card>
+
+        <x-card>
             <h3 class="mb-4 text-lg font-semibold">Razorpay (online payment)</h3>
             <p class="mb-4 text-sm text-graphite-500">Secret key stays in <code class="text-xs">.env</code> as <code class="text-xs">RAZORPAY_KEY_SECRET</code>. Without both keys, customers only see pay at location.</p>
             <div class="grid gap-4 sm:grid-cols-2">

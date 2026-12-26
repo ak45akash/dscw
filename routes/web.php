@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\BlogController;
+use App\Http\Controllers\BookingCancellationController;
 use App\Http\Controllers\BookingController;
 use App\Http\Controllers\ContactController;
 use App\Http\Controllers\FaqController;
@@ -59,6 +60,12 @@ Route::get('/book-now', [BookingController::class, 'index'])->name('booking.inde
 Route::post('/book-now', [BookingController::class, 'store'])->name('booking.store')->middleware('throttle:10,1');
 Route::post('/book-now/coupon', [BookingController::class, 'validateCoupon'])->name('booking.coupon')->middleware('throttle:30,1');
 Route::get('/book-now/confirmation/{reference}', [BookingController::class, 'confirmation'])->name('booking.confirmation');
+// Customer self-cancellation via signed link (only shown when the admin
+// cancellation policy toggle is ON; the controller also enforces it).
+Route::get('/book-now/cancel/{reference}', [BookingCancellationController::class, 'show'])
+    ->name('booking.cancel')->middleware(['signed', 'throttle:20,1']);
+Route::post('/book-now/cancel/{reference}', [BookingCancellationController::class, 'cancel'])
+    ->name('booking.cancel.store')->middleware(['signed', 'throttle:10,1']);
 Route::post('/book-now/payment/verify', [BookingController::class, 'verifyPayment'])->name('booking.payment.verify')->middleware('throttle:20,1');
 Route::get('/api/booking/slots', [BookingController::class, 'slots'])->name('booking.slots')->middleware('throttle:60,1');
 

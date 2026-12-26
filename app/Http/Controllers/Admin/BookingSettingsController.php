@@ -37,11 +37,23 @@ class BookingSettingsController extends Controller
             'max_bookings_per_slot' => ['required', 'integer', 'min:1', 'max:50'],
             'payment_hold_minutes' => ['required', 'integer', 'min:1', 'max:60'],
             'notification_email' => ['nullable', 'email', 'max:255'],
+            'cancellation_enabled' => ['sometimes', 'boolean'],
+            'cancellation_full_refund_hours' => ['nullable', 'integer', 'min:0', 'max:720'],
+            'cancellation_late_type' => ['nullable', 'in:percent,flat_charge'],
+            'cancellation_late_value' => ['nullable', 'numeric', 'min:0'],
+            'cancellation_no_show_refund_percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
             'require_admin_approval' => ['sometimes', 'boolean'],
             'auto_confirm_bookings' => ['sometimes', 'boolean'],
             'razorpay_enabled' => ['sometimes', 'boolean'],
             'razorpay_key_id' => ['nullable', 'string', 'max:255'],
         ]);
+
+        if (($validated['cancellation_late_type'] ?? 'percent') === 'percent'
+            && (float) ($validated['cancellation_late_value'] ?? 50) > 100) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'cancellation_late_value' => 'Late-cancellation refund percentage must be between 0 and 100.',
+            ]);
+        }
 
         $oldBooking = $this->settings->getGroup('booking');
         $oldPayment = $this->settings->getGroup('payment');
@@ -57,6 +69,11 @@ class BookingSettingsController extends Controller
             'max_bookings_per_slot' => ['value' => $validated['max_bookings_per_slot'], 'type' => 'integer'],
             'payment_hold_minutes' => ['value' => $validated['payment_hold_minutes'], 'type' => 'integer'],
             'notification_email' => ['value' => $validated['notification_email'] ?? '', 'type' => 'string'],
+            'cancellation_enabled' => ['value' => $request->boolean('cancellation_enabled'), 'type' => 'boolean'],
+            'cancellation_full_refund_hours' => ['value' => $validated['cancellation_full_refund_hours'] ?? (int) $this->settings->get('booking', 'cancellation_full_refund_hours', 24), 'type' => 'integer'],
+            'cancellation_late_type' => ['value' => $validated['cancellation_late_type'] ?? (string) $this->settings->get('booking', 'cancellation_late_type', 'percent'), 'type' => 'string'],
+            'cancellation_late_value' => ['value' => $validated['cancellation_late_value'] ?? $this->settings->get('booking', 'cancellation_late_value', 50), 'type' => 'string'],
+            'cancellation_no_show_refund_percent' => ['value' => $validated['cancellation_no_show_refund_percent'] ?? $this->settings->get('booking', 'cancellation_no_show_refund_percent', 0), 'type' => 'string'],
             'require_admin_approval' => ['value' => $request->boolean('require_admin_approval'), 'type' => 'boolean'],
             'auto_confirm_bookings' => ['value' => $request->boolean('auto_confirm_bookings'), 'type' => 'boolean'],
         ]);

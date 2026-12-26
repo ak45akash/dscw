@@ -13,7 +13,21 @@ class BookingConfirmationMail extends Mailable
 {
     use Queueable, SerializesModels;
 
-    public function __construct(public Booking $booking) {}
+    public ?string $cancelUrl = null;
+
+    public ?string $cancellationSummary = null;
+
+    public function __construct(public Booking $booking)
+    {
+        $policy = app(\App\Services\CancellationPolicy::class);
+        if ($policy->enabled() && $booking->isCancellable()) {
+            $this->cancelUrl = \Illuminate\Support\Facades\URL::signedRoute(
+                'booking.cancel',
+                ['reference' => $booking->reference]
+            );
+            $this->cancellationSummary = $policy->summary();
+        }
+    }
 
     public function envelope(): Envelope
     {

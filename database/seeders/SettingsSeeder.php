@@ -48,6 +48,12 @@ class SettingsSeeder extends Seeder
             'max_bookings_per_day' => ['value' => 20, 'type' => 'integer'],
             'max_bookings_per_slot' => ['value' => 2, 'type' => 'integer'],
             'payment_hold_minutes' => ['value' => 5, 'type' => 'integer'],
+            // Cancellation policy: OFF by default until the business decides.
+            'cancellation_enabled' => ['value' => false, 'type' => 'boolean'],
+            'cancellation_full_refund_hours' => ['value' => 24, 'type' => 'integer'],
+            'cancellation_late_type' => ['value' => 'percent', 'type' => 'string'],
+            'cancellation_late_value' => ['value' => 50, 'type' => 'string'],
+            'cancellation_no_show_refund_percent' => ['value' => 0, 'type' => 'string'],
             'require_admin_approval' => ['value' => false, 'type' => 'boolean'],
             'auto_confirm_bookings' => ['value' => true, 'type' => 'boolean'],
         ]);

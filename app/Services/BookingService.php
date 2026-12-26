@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Mail\BookingCancelledMail;
 use App\Mail\BookingConfirmationMail;
 use App\Mail\BookingExpiredMail;
 use App\Mail\NewBookingAdminMail;
@@ -29,6 +30,7 @@ class BookingService
         private AuditLogService $auditLog,
         private CouponService $coupons,
         private SmsService $sms,
+        private CancellationPolicy $cancellation,
     ) {}
 
     /**
@@ -599,6 +601,91 @@ class BookingService
         return $result->fresh(['location', 'service', 'coupon', 'addons']);
     }
 
+    /**
+     * Customer self-cancellation via the signed link. Only when the admin
+     * cancellation policy toggle is ON. Idempotent: cancelling an already
+     * cancelled booking returns it as-is (no second refund/email). The
+     * refundable part of the online advance is refunded via Razorpay;
+     * if the refund API fails the booking still cancels and the refund is
+     * marked failed so admin can retry from the panel.
+     */
+    public function cancelByCustomer(Booking $booking): Booking
+    {
+        if (! $this->cancellation->enabled()) {
+            throw new InvalidArgumentException('Online cancellation is not enabled. Please call or WhatsApp us to cancel.');
+        }
+
+        $alreadyCancelled = false;
+        $refundAmount = 0.0;
+
+        $result = DB::transaction(function () use ($booking, &$alreadyCancelled, &$refundAmount) {
+            $locked = Booking::query()->whereKey($booking->id)->lockForUpdate()->firstOrFail();
+
+            if ($locked->status === Booking::STATUS_CANCELLED) {
+                $alreadyCancelled = true;
+                $refundAmount = (float) ($locked->refund_amount ?? 0);
+
+                return $locked;
+            }
+
+            if (! $locked->isCancellable()) {
+                throw new InvalidArgumentException('This booking can no longer be cancelled online. Please call or WhatsApp us.');
+            }
+
+            $refundAmount = $this->cancellation->refundableAmount($locked);
+            $updates = [
+                'status' => Booking::STATUS_CANCELLED,
+                'cancelled_at' => now(),
+            ];
+
+            if ($refundAmount > 0 && $locked->razorpay_payment_id
+                && ! in_array($locked->refund_status, [Booking::REFUND_PENDING, Booking::REFUND_PROCESSED], true)) {
+                try {
+                    $refund = $this->razorpay->refund($locked, $refundAmount);
+                    $processed = $refund['status'] === Booking::REFUND_PROCESSED;
+                    $updates += [
+                        'razorpay_refund_id' => $refund['id'],
+                        'refund_status' => $refund['status'],
+                        'refund_amount' => round($refund['amount'] / 100, 2),
+                        'refunded_at' => $processed ? now() : null,
+                        'payment_status' => $processed && $refundAmount >= $locked->collectedAmount()
+                            ? Booking::PAYMENT_REFUNDED
+                            : $locked->payment_status,
+                    ];
+                    $refundAmount = round($refund['amount'] / 100, 2);
+                } catch (Throwable) {
+                    $updates += [
+                        'refund_status' => Booking::REFUND_FAILED,
+                        'refund_amount' => $refundAmount,
+                    ];
+                }
+            }
+
+            $locked->update($updates);
+
+            $this->auditLog->log(
+                module: 'bookings',
+                action: 'cancelled_by_customer',
+                auditable: $locked,
+                newValues: [
+                    'reference' => $locked->reference,
+                    'refund_amount' => $refundAmount,
+                    'refund_status' => $locked->refund_status,
+                ],
+            );
+
+            return $locked;
+        }, 3);
+
+        $result = $result->fresh(['location', 'service', 'coupon', 'addons']);
+
+        if (! $alreadyCancelled) {
+            $this->sendCancellationEmails($result, $refundAmount);
+        }
+
+        return $result;
+    }
+
     public function updateStatus(Booking $booking, string $status): Booking
     {
         $allowed = [
@@ -689,6 +776,28 @@ class BookingService
         if (filled($ownerEmail)) {
             try {
                 Mail::to($ownerEmail)->send(new NewBookingAdminMail($booking));
+            } catch (Throwable) {
+                // Same as above.
+            }
+        }
+    }
+
+    /** Cancellation: email BOTH the customer and the owner. */
+    private function sendCancellationEmails(Booking $booking, float $refundAmount): void
+    {
+        $booking->loadMissing(['location', 'service']);
+
+        try {
+            Mail::to($booking->customer_email)->send(new BookingCancelledMail($booking, $refundAmount));
+        } catch (Throwable) {
+            // Mail failures must not block cancellation.
+        }
+
+        $ownerEmail = $this->settings->get('booking', 'notification_email')
+            ?: $this->settings->get('business', 'email');
+        if (filled($ownerEmail)) {
+            try {
+                Mail::to($ownerEmail)->send(new BookingCancelledMail($booking, $refundAmount, forOwner: true));
             } catch (Throwable) {
                 // Same as above.
             }

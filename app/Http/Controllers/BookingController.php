@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\Service;
 use App\Services\AvailabilityService;
 use App\Services\BookingService;
+use App\Services\CancellationPolicy;
 use App\Services\CouponService;
 use App\Services\RazorpayService;
 use App\Services\SettingsService;
@@ -26,6 +27,7 @@ class BookingController extends Controller
         private BookingService $bookingService,
         private RazorpayService $razorpay,
         private CouponService $coupons,
+        private CancellationPolicy $cancellation,
     ) {}
 
     public function index(Request $request): View
@@ -188,8 +190,16 @@ class BookingController extends Controller
             ->where('reference', $reference)
             ->firstOrFail();
 
+        $policyOn = $this->cancellation->enabled() && $booking->isCancellable();
+
         return view('public.booking.confirmation', [
             'booking' => $booking,
+            'cancellationEnabled' => $policyOn,
+            'cancellationSummary' => $policyOn ? $this->cancellation->summary() : null,
+            'cancelUrl' => $policyOn
+                ? \Illuminate\Support\Facades\URL::signedRoute('booking.cancel', ['reference' => $booking->reference])
+                : null,
+            'businessPhone' => $this->settings->get('business', 'phone'),
             'seoTitle' => 'Booking Confirmed | Diamond Steam Car Wash',
             'seoDescription' => 'Your booking reference and appointment details.',
         ]);

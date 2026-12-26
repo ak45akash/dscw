@@ -22,6 +22,12 @@ Your booking **{{ $booking->reference }}** has been received.
 View confirmation
 </x-mail::button>
 
+@if($cancelUrl ?? null)
+{{ $cancellationSummary }}
+
+[Cancel this booking]({{ $cancelUrl }})
+@endif
+
 Thanks,<br>
 {{ config('app.name') }}
 </x-mail::message>

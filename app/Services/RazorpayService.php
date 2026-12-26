@@ -108,8 +108,10 @@ class RazorpayService
      *
      * @return array{id: string, status: string, amount: int}
      */
-    public function refund(Booking $booking): array
+    public function refund(Booking $booking, ?float $amount = null): array
     {
+        $amount ??= $booking->collectedAmount();
+        $amount = max(0.0, min($booking->collectedAmount(), $amount));
         if (! $this->hasApiKeys()) {
             throw new RuntimeException(
                 'Razorpay is not configured (RAZORPAY_KEY_ID / RAZORPAY_KEY_SECRET missing), so the refund cannot be sent. '
@@ -123,7 +125,7 @@ class RazorpayService
 
         $response = $this->api()
             ->post(self::API_BASE.'/payments/'.urlencode($booking->razorpay_payment_id).'/refund', [
-                'amount' => (int) round($booking->collectedAmount() * 100),
+                'amount' => (int) round($amount * 100),
                 'notes' => [
                     'booking_reference' => $booking->reference,
                 ],
@@ -138,7 +140,7 @@ class RazorpayService
         return [
             'id' => $data['id'],
             'status' => $data['status'] ?? Booking::REFUND_PENDING,
-            'amount' => (int) ($data['amount'] ?? round($booking->collectedAmount() * 100)),
+            'amount' => (int) ($data['amount'] ?? round($amount * 100)),
         ];
     }
 

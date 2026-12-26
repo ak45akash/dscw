@@ -68,6 +68,20 @@
                     </div>
                 </dl>
 
+                @if($booking->isCancellable())
+                    <div class="mt-8 border-t border-graphite-200 pt-6 text-center dark:border-graphite-700">
+                        @if($cancellationEnabled ?? false)
+                            <p class="text-sm text-graphite-600 dark:text-graphite-300">{{ $cancellationSummary }}</p>
+                            <a href="{{ $cancelUrl }}" class="mt-3 inline-block text-sm font-medium text-red-600 underline dark:text-red-400">Cancel this booking</a>
+                        @else
+                            <p class="text-sm text-graphite-600 dark:text-graphite-300">
+                                Need to cancel or reschedule? Please call or WhatsApp us
+                                @if($businessPhone ?? null) on <a class="font-semibold underline" href="tel:{{ preg_replace('/\s+/', '', $businessPhone) }}">{{ $businessPhone }}</a> @endif
+                            </p>
+                        @endif
+                    </div>
+                @endif
+
                 <div class="mt-8 flex flex-wrap justify-center gap-3">
                     <a href="{{ route('home') }}" class="btn-cta">Back to home</a>
                     <a href="{{ route('booking.index') }}" class="rounded-lg border border-graphite-300 px-6 py-3.5 font-medium text-graphite-700 transition hover:bg-graphite-50 dark:border-graphite-600 dark:text-graphite-200 dark:hover:bg-graphite-800">Book another</a>
