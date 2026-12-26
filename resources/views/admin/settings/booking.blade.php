@@ -56,6 +56,11 @@
                     <x-form-hint>How long an unpaid online booking holds its slot before it expires and the slot frees up. 3–5 minutes recommended. A service can override this in its own form.</x-form-hint>
                 </div>
                 <div class="sm:col-span-2">
+                    <x-label for="notification_email">Owner notification email</x-label>
+                    <x-input type="email" name="notification_email" id="notification_email" :value="old('notification_email', $booking['notification_email'] ?? '')" placeholder="owner@example.com" />
+                    <x-form-hint>Confirmed bookings are emailed to the customer and to this owner address. Leave blank to use the public business email. Unpaid/expired bookings are not emailed to the owner.</x-form-hint>
+                </div>
+                <div class="sm:col-span-2">
                     <label class="flex items-center gap-2 text-sm">
                         <input type="checkbox" name="require_admin_approval" value="1" @checked(old('require_admin_approval', $booking['require_admin_approval'] ?? false))>
                         Require admin approval

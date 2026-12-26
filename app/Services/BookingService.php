@@ -3,6 +3,7 @@
 namespace App\Services;
 
 use App\Mail\BookingConfirmationMail;
+use App\Mail\BookingExpiredMail;
 use App\Mail\NewBookingAdminMail;
 use App\Models\Booking;
 use App\Models\Coupon;
@@ -205,9 +206,8 @@ class BookingService
             ];
         }
 
-        $this->sendBookingEmails($result['booking']);
-
         if ($status === Booking::STATUS_CONFIRMED) {
+            $this->sendConfirmationEmails($result['booking']);
             $this->sms->sendConfirmation($result['booking']);
         }
 
@@ -307,6 +307,10 @@ class BookingService
         }, 3);
 
         $paid = $paid->fresh(['location', 'service', 'coupon', 'addons']);
+
+        if ($newlyConfirmed) {
+            $this->sendConfirmationEmails($paid);
+        }
 
         if ($newlyConfirmed && ! $paid->sms_confirmation_sent_at) {
             $this->sms->sendConfirmation($paid);
@@ -514,7 +518,13 @@ class BookingService
                 return true;
             }, 3);
 
-            $expired += $didExpire ? 1 : 0;
+            if ($didExpire) {
+                $expired++;
+                $booking = Booking::query()->with(['location', 'service'])->find($id);
+                if ($booking) {
+                    $this->sendExpiryEmail($booking);
+                }
+            }
         }
 
         return $expired;
@@ -620,8 +630,12 @@ class BookingService
 
         $booking = $booking->fresh(['location', 'service', 'coupon', 'addons']);
 
-        if ($status === Booking::STATUS_CONFIRMED && $old !== Booking::STATUS_CONFIRMED && ! $booking->sms_confirmation_sent_at) {
-            $this->sms->sendConfirmation($booking);
+        if ($status === Booking::STATUS_CONFIRMED && $old !== Booking::STATUS_CONFIRMED) {
+            $this->sendConfirmationEmails($booking);
+
+            if (! $booking->sms_confirmation_sent_at) {
+                $this->sms->sendConfirmation($booking);
+            }
         }
 
         return $booking;
@@ -655,21 +669,39 @@ class BookingService
         return $addons;
     }
 
-    private function sendBookingEmails(Booking $booking): void
+    /**
+     * Confirmation emails go to BOTH the customer and the owner, and only
+     * once the booking is confirmed (online payment success, pay-at-location
+     * auto-confirm, or admin approval). Pending/unpaid bookings get neither.
+     */
+    private function sendConfirmationEmails(Booking $booking): void
     {
+        $booking->loadMissing(['location', 'service']);
+
         try {
             Mail::to($booking->customer_email)->send(new BookingConfirmationMail($booking));
         } catch (Throwable) {
-            // Mail failures must not block booking creation (shared hosting / misconfigured SMTP).
+            // Mail failures must not block booking/payment (shared hosting / misconfigured SMTP).
         }
 
-        $adminEmail = $this->settings->get('business', 'email');
-        if (filled($adminEmail)) {
+        $ownerEmail = $this->settings->get('booking', 'notification_email')
+            ?: $this->settings->get('business', 'email');
+        if (filled($ownerEmail)) {
             try {
-                Mail::to($adminEmail)->send(new NewBookingAdminMail($booking));
+                Mail::to($ownerEmail)->send(new NewBookingAdminMail($booking));
             } catch (Throwable) {
                 // Same as above.
             }
+        }
+    }
+
+    /** Unpaid hold lapsed: tell the customer only, slot is released. */
+    private function sendExpiryEmail(Booking $booking): void
+    {
+        try {
+            Mail::to($booking->customer_email)->send(new BookingExpiredMail($booking));
+        } catch (Throwable) {
+            // Same as above.
         }
     }
 
