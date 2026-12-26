@@ -69,6 +69,24 @@ class ServiceImageUploadTest extends TestCase
             ->assertSee($service->imageUrl(), false);
     }
 
+    public function test_uncategorized_active_service_shows_on_public_services_page(): void
+    {
+        $this->admin();
+        Service::query()->create([
+            'name' => 'Uncategorized Test Service',
+            'slug' => 'uncategorized-test-service',
+            'short_description' => 'No category yet',
+            'description' => 'No category yet',
+            'price' => 299,
+            'duration_minutes' => 45,
+            'is_active' => true,
+        ]);
+
+        $this->get(route('services.index'))
+            ->assertOk()
+            ->assertSee('Uncategorized Test Service');
+    }
+
     public function test_admin_can_remove_uploaded_service_image(): void
     {
         Storage::fake('public');

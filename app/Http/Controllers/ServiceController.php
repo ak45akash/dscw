@@ -18,8 +18,13 @@ class ServiceController extends Controller
 
         $featured = Service::query()->active()->featured()->with('category')->get();
 
+        // All active services, including ones without a category (admin may
+        // add a service before assigning a category; it must still show).
+        $allServices = Service::query()->active()->with('category')->orderBy('price')->get();
+
         return view('public.services.index', [
             'categories' => $categories,
+            'allServices' => $allServices,
             'featured' => $featured,
             'seoTitle' => 'Car Wash Services Punjab | Steam, Detailing & Coating',
             'seoDescription' => 'Explore steam wash, interior detailing, ceramic coating, and PPF services at Diamond Steam Car Wash in Sector 66, SAS Nagar and Matour, Punjab.',

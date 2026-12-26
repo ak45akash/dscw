@@ -51,7 +51,7 @@ class MediaController extends Controller
         abort_unless(auth()->user()?->hasPermission('content.manage'), 403);
 
         $data = $request->validate([
-            'file' => ['required', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:5120'],
+            'file' => ['required', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:10240'],
             'alt' => ['nullable', 'string', 'max:255'],
             'folder' => ['nullable', 'string', 'max:50'],
         ]);

@@ -26,7 +26,7 @@
         </div>
 
         @php
-            $allServices = $categories->flatMap(fn ($c) => $c->services)->sortBy('price');
+            $allServices = $allServices ?? $categories->flatMap(fn ($c) => $c->services)->sortBy('price');
         @endphp
 
         @if($allServices->isEmpty())

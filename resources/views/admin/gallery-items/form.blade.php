@@ -97,7 +97,7 @@
                                 </label>
                             @endif
                             <x-form-hint>
-                                JPEG, PNG, GIF, or WebP up to 5MB each.
+                                JPEG, PNG, GIF, or WebP up to 10MB each — automatically optimized to WebP.
                             </x-form-hint>
                         </div>
                     </div>

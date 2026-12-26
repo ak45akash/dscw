@@ -96,7 +96,7 @@
                                 </label>
                             @endif
                             <x-form-hint>
-                                JPEG, PNG, GIF, or WebP up to 5MB. Files are stored on the host under storage/app/public/services and linked publicly via /storage. Run php artisan storage:link once after deploy.
+                                JPEG, PNG, GIF, or WebP up to 10MB. Large photos are automatically resized and converted to WebP for fast loading.
                             </x-form-hint>
                         </div>
                     </div>

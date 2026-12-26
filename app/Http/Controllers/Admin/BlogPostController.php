@@ -117,7 +117,7 @@ class BlogPostController extends Controller
             'blog_category_id' => ['nullable', 'exists:blog_categories,id'],
             'excerpt' => ['nullable', 'string', 'max:1000'],
             'content' => ['required', 'string'],
-            'featured_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:5120'],
+            'featured_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:10240'],
             'featured_image_alt' => ['nullable', 'string', 'max:255'],
             'remove_image' => ['sometimes', 'boolean'],
             'status' => ['required', Rule::in(['draft', 'published'])],

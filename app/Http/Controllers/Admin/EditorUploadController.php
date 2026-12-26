@@ -15,9 +15,9 @@ class EditorUploadController extends Controller
     public function store(Request $request): JsonResponse
     {
         $request->validate([
-            'file' => ['nullable', 'file', 'max:5120'],
+            'file' => ['nullable', 'file', 'max:10240'],
             'images' => ['nullable', 'array', 'max:12'],
-            'images.*' => ['file', 'max:5120'],
+            'images.*' => ['file', 'max:10240'],
         ]);
 
         try {

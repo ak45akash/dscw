@@ -102,7 +102,7 @@ class ServiceController extends Controller
             'duration_hours' => ['nullable', 'integer', 'min:0', 'max:23'],
             'duration_part_minutes' => ['nullable', 'integer', 'min:0', 'max:59'],
             'duration_minutes' => ['nullable', 'integer', 'min:'.Duration::MIN_MINUTES, 'max:'.Duration::MAX_MINUTES],
-            'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:5120'],
+            'image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:10240'],
             'remove_image' => ['sometimes', 'boolean'],
             'is_featured' => ['sometimes', 'boolean'],
             'featured_order' => ['nullable', 'integer', 'min:0'],
