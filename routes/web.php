@@ -100,9 +100,12 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::get('bookings/today', [AdminBookingController::class, 'today'])->name('bookings.today');
         Route::get('bookings/calendar', BookingCalendarController::class)->name('bookings.calendar');
+        Route::get('bookings/create', [AdminBookingController::class, 'create'])->name('bookings.create');
+        Route::post('bookings', [AdminBookingController::class, 'store'])->name('bookings.store');
         Route::get('bookings', [AdminBookingController::class, 'index'])->name('bookings.index');
         Route::get('bookings/{booking}', [AdminBookingController::class, 'show'])->name('bookings.show');
         Route::patch('bookings/{booking}/status', [AdminBookingController::class, 'updateStatus'])->name('bookings.status');
+        Route::patch('bookings/{booking}/reschedule', [AdminBookingController::class, 'reschedule'])->name('bookings.reschedule');
         Route::post('bookings/{booking}/refund', [AdminBookingController::class, 'refund'])->name('bookings.refund');
 
         Route::post('editor/uploads', [EditorUploadController::class, 'store'])->name('editor.uploads.store');
@@ -116,6 +119,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::patch('service-addons/{serviceAddon}/toggle', [ServiceAddonController::class, 'toggle'])->name('service-addons.toggle');
         Route::post('service-addons/{serviceAddon}/duplicate', [ServiceAddonController::class, 'duplicate'])->name('service-addons.duplicate');
         Route::resource('service-addons', ServiceAddonController::class)->except(['show']);
+        Route::patch('locations/{location}/toggle', [LocationController::class, 'toggle'])->name('locations.toggle');
         Route::resource('locations', LocationController::class)->except(['show']);
         Route::resource('blocked-dates', BlockedDateController::class)->except(['show']);
 
@@ -135,6 +139,7 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('enquiries/{enquiry}', [ContactEnquiryController::class, 'show'])->name('enquiries.show');
         Route::patch('enquiries/{enquiry}/status', [ContactEnquiryController::class, 'updateStatus'])->name('enquiries.status');
 
+        Route::patch('coupons/{coupon}/toggle', [CouponController::class, 'toggle'])->name('coupons.toggle');
         Route::resource('coupons', CouponController::class)->except(['show']);
 
         Route::get('seo', SeoController::class)->name('seo.index');

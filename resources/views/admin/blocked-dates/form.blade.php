@@ -7,6 +7,13 @@
                 <x-label for="date" required>Date</x-label>
                 <x-input type="date" name="date" id="date" :value="old('date', optional($blockedDate->date)->toDateString())" required />
             </div>
+            @unless($blockedDate->exists)
+            <div>
+                <x-label for="end_date">End date (optional, for a holiday range)</x-label>
+                <x-input type="date" name="end_date" id="end_date" :value="old('end_date')" />
+                <p class="mt-1 text-xs text-graphite-500">Leave blank for a single day. Every day in the range will be blocked.</p>
+            </div>
+            @endunless
             <div>
                 <x-label for="location_id">Location</x-label>
                 <select name="location_id" id="location_id" class="form-input">

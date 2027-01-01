@@ -200,4 +200,32 @@ class Booking extends Model
     {
         return str_replace('_', ' ', ucfirst($this->status));
     }
+
+    /** @return list<string> Statuses admin may move this booking to. */
+    public function allowedNextStatuses(): array
+    {
+        return match ($this->status) {
+            self::STATUS_PENDING => [self::STATUS_CONFIRMED, self::STATUS_CANCELLED],
+            self::STATUS_CONFIRMED => [self::STATUS_COMPLETED, self::STATUS_CANCELLED, self::STATUS_NO_SHOW],
+            default => [],
+        };
+    }
+
+    /** Free click-to-chat link with a pre-filled booking message. */
+    public function whatsappUrl(): ?string
+    {
+        $digits = preg_replace('/\D+/', '', (string) $this->customer_phone);
+        if (strlen($digits) === 10) {
+            $digits = '91'.$digits;
+        }
+        if (strlen($digits) < 11) {
+            return null;
+        }
+        $message = 'Hello '.$this->customer_name.', this is Diamond Steam Car Wash regarding your booking '
+            .$this->reference.($this->service ? ' ('.$this->service->name.')' : '')
+            .' on '.$this->booking_date->format('d M Y').' at '
+            .\Carbon\Carbon::parse($this->start_time)->format('g:i A').'.';
+
+        return 'https://wa.me/'.$digits.'?text='.rawurlencode($message);
+    }
 }

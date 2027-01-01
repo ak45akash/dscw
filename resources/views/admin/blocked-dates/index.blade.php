@@ -2,6 +2,24 @@
     <div class="mb-6 flex justify-end">
         <x-button href="{{ route('admin.blocked-dates.create') }}">Add Blocked Date</x-button>
     </div>
+    <form method="GET" class="mb-6 grid gap-3 rounded-xl border border-graphite-200 bg-white p-4 dark:border-graphite-800 dark:bg-graphite-900 sm:grid-cols-3">
+        <div>
+            <x-label for="when">Show</x-label>
+            <select name="when" id="when" class="form-input">
+                @foreach(['upcoming' => 'Upcoming', 'past' => 'Past', 'all' => 'All'] as $key => $label)
+                    <option value="{{ $key }}" @selected(($filters['when'] ?? 'upcoming') === $key)>{{ $label }}</option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <x-label for="location_id">Location</x-label>
+            <select name="location_id" id="location_id" class="form-input">
+                <option value="">All</option>
+                @foreach($locations as $location)<option value="{{ $location->id }}" @selected(($filters['location_id'] ?? '') == $location->id)>{{ $location->name }}</option>@endforeach
+            </select>
+        </div>
+        <div class="flex items-end"><x-button type="submit" variant="secondary" class="w-full">Filter</x-button></div>
+    </form>
     <x-card class="overflow-hidden p-0">
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-graphite-200 text-sm dark:divide-graphite-800">

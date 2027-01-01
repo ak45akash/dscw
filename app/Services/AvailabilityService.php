@@ -16,9 +16,9 @@ class AvailabilityService
     /**
      * @return array<int, array{start: string, end: string, label: string}>
      */
-    public function slotsFor(Location $location, Service $service, Carbon $date, int $extraDurationMinutes = 0): array
+    public function slotsFor(Location $location, Service $service, Carbon $date, int $extraDurationMinutes = 0, ?int $excludeBookingId = null, bool $admin = false): array
     {
-        if (! $this->settings->get('booking', 'online_bookings_enabled', true)) {
+        if (! $admin && ! $this->settings->get('booking', 'online_bookings_enabled', true)) {
             return [];
         }
 
@@ -30,11 +30,11 @@ class AvailabilityService
             return [];
         }
 
-        if (! $sameDay && $date->isToday()) {
+        if (! $admin && ! $sameDay && $date->isToday()) {
             return [];
         }
 
-        if ($date->gt($today->copy()->addDays($maxAdvance))) {
+        if (! $admin && $date->gt($today->copy()->addDays($maxAdvance))) {
             return [];
         }
 
@@ -61,6 +61,7 @@ class AvailabilityService
         $dayCount = Booking::query()
             ->where('location_id', $location->id)
             ->whereDate('booking_date', $date->toDateString())
+            ->when($excludeBookingId, fn ($q) => $q->whereKeyNot($excludeBookingId))
             ->occupyingSlot()
             ->count();
 
@@ -77,6 +78,7 @@ class AvailabilityService
             ->where('service_id', $service->id)
             ->whereDate('booking_date', '>=', $date->copy()->subDays(15)->toDateString())
             ->whereDate('booking_date', '<=', $date->toDateString())
+            ->when($excludeBookingId, fn ($q) => $q->whereKeyNot($excludeBookingId))
             ->occupyingSlot()
             ->get();
 

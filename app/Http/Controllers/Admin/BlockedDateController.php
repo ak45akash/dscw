@@ -11,14 +11,25 @@ use Illuminate\View\View;
 
 class BlockedDateController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $blockedDates = BlockedDate::query()
-            ->with('location')
-            ->orderByDesc('date')
-            ->paginate(20);
+        $query = BlockedDate::query()->with('location');
 
-        return view('admin.blocked-dates.index', compact('blockedDates'));
+        if ($request->filled('location_id')) {
+            $query->where(fn ($q) => $q->whereNull('location_id')
+                ->orWhere('location_id', $request->integer('location_id')));
+        }
+        match ($request->input('when', 'upcoming')) {
+            'past' => $query->whereDate('date', '<', today())->orderByDesc('date'),
+            'all' => $query->orderByDesc('date'),
+            default => $query->whereDate('date', '>=', today())->orderBy('date'),
+        };
+
+        return view('admin.blocked-dates.index', [
+            'blockedDates' => $query->paginate(20)->withQueryString(),
+            'locations' => Location::query()->orderBy('display_order')->get(),
+            'filters' => $request->only(['location_id', 'when']),
+        ]);
     }
 
     public function create(): View
@@ -32,9 +43,30 @@ class BlockedDateController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $data = $this->validated($request);
-        BlockedDate::query()->create($data);
+        $endDate = $request->input('end_date') ?: $data['date'];
 
-        return redirect()->route('admin.blocked-dates.index')->with('success', 'Blocked date added.');
+        if (\Carbon\Carbon::parse($endDate)->diffInDays(\Carbon\Carbon::parse($data['date'])) > 60) {
+            return back()->withInput()->withErrors(['end_date' => 'A blocked range can be at most 61 days.']);
+        }
+
+        $created = 0;
+        for ($day = \Carbon\Carbon::parse($data['date']); $day->lte(\Carbon\Carbon::parse($endDate)); $day->addDay()) {
+            $exists = BlockedDate::query()
+                ->whereDate('date', $day->toDateString())
+                ->where(fn ($q) => $data['location_id']
+                    ? $q->where('location_id', $data['location_id'])->orWhereNull('location_id')
+                    : $q->whereNull('location_id'))
+                ->where('is_full_day', $data['is_full_day'])
+                ->when(! $data['is_full_day'], fn ($q) => $q->where('start_time', $data['start_time']))
+                ->exists();
+            if (! $exists) {
+                BlockedDate::query()->create([...$data, 'date' => $day->toDateString()]);
+                $created++;
+            }
+        }
+
+        return redirect()->route('admin.blocked-dates.index')
+            ->with('success', $created > 1 ? $created.' blocked dates added.' : 'Blocked date added.');
     }
 
     public function edit(BlockedDate $blockedDate): View
@@ -64,6 +96,7 @@ class BlockedDateController extends Controller
         $data = $request->validate([
             'location_id' => ['nullable', 'exists:locations,id'],
             'date' => ['required', 'date'],
+            'end_date' => ['nullable', 'date', 'after_or_equal:date'],
             'reason' => ['nullable', 'string', 'max:255'],
             'is_full_day' => ['sometimes', 'boolean'],
             'start_time' => ['nullable', 'date_format:H:i'],
@@ -71,6 +104,14 @@ class BlockedDateController extends Controller
         ]);
 
         $fullDay = $request->boolean('is_full_day', true);
+
+        if (! $fullDay && (empty($data['start_time']) || empty($data['end_time']) || $data['end_time'] <= $data['start_time'])) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'end_time' => 'For a partial block, end time must be after start time.',
+            ]);
+        }
+
+        unset($data['end_date']);
 
         return [
             ...$data,

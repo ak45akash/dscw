@@ -58,6 +58,24 @@ class Coupon extends Model
         return true;
     }
 
+    public function validityLabel(): string
+    {
+        if (! $this->is_active) {
+            return 'Inactive';
+        }
+        if ($this->starts_at && $this->starts_at->isFuture()) {
+            return 'Scheduled';
+        }
+        if ($this->ends_at && $this->ends_at->isPast()) {
+            return 'Expired';
+        }
+        if ($this->max_uses !== null && $this->used_count >= $this->max_uses) {
+            return 'Fully used';
+        }
+
+        return 'Active';
+    }
+
     public function discountFor(float $amount): float
     {
         if ($this->min_order_amount !== null && $amount < (float) $this->min_order_amount) {

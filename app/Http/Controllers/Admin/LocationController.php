@@ -18,7 +18,7 @@ class LocationController extends Controller
 
     public function index(): View
     {
-        $locations = Location::query()->withCount('bookings')->orderBy('display_order')->get();
+        $locations = Location::query()->withCount('bookings')->with('workingHours')->orderBy('display_order')->get();
 
         return view('admin.locations.index', compact('locations'));
     }
@@ -89,6 +89,14 @@ class LocationController extends Controller
         $this->auditLog->log('locations', 'updated', $location, $old, $location->fresh()->toArray());
 
         return redirect()->route('admin.locations.index')->with('success', 'Location updated.');
+    }
+
+    public function toggle(Location $location): RedirectResponse
+    {
+        $location->update(['is_active' => ! $location->is_active]);
+        $this->auditLog->log('locations', $location->is_active ? 'activated' : 'deactivated', $location);
+
+        return back()->with('success', $location->is_active ? 'Location activated.' : 'Location deactivated.');
     }
 
     public function destroy(Location $location): RedirectResponse

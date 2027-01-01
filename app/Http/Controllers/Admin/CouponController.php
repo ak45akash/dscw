@@ -11,11 +11,32 @@ use Illuminate\View\View;
 
 class CouponController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $coupons = Coupon::query()->latest()->paginate(20);
+        $query = Coupon::query()->withCount('bookings')->latest();
 
-        return view('admin.coupons.index', compact('coupons'));
+        if ($request->filled('q')) {
+            $query->where('code', 'like', '%'.$request->string('q')->toString().'%');
+        }
+        match ($request->input('status')) {
+            'active' => $query->where('is_active', true)
+                ->where(fn ($q) => $q->whereNull('ends_at')->orWhere('ends_at', '>=', now())),
+            'inactive' => $query->where('is_active', false),
+            'expired' => $query->whereNotNull('ends_at')->where('ends_at', '<', now()),
+            default => null,
+        };
+
+        return view('admin.coupons.index', [
+            'coupons' => $query->paginate(20)->withQueryString(),
+            'filters' => $request->only(['q', 'status']),
+        ]);
+    }
+
+    public function toggle(Coupon $coupon): RedirectResponse
+    {
+        $coupon->update(['is_active' => ! $coupon->is_active]);
+
+        return back()->with('success', $coupon->is_active ? 'Coupon activated.' : 'Coupon deactivated.');
     }
 
     public function create(): View
@@ -46,6 +67,10 @@ class CouponController extends Controller
 
     public function destroy(Coupon $coupon): RedirectResponse
     {
+        if ($coupon->used_count > 0 || $coupon->bookings()->exists()) {
+            return back()->withErrors(['coupon' => 'This coupon has been used in bookings. Deactivate it instead of deleting.']);
+        }
+
         $coupon->delete();
 
         return redirect()->route('admin.coupons.index')->with('success', 'Coupon deleted.');

@@ -15,8 +15,25 @@
                             <x-badge :color="$location->is_active ? 'green' : 'gray'">{{ $location->is_active ? 'Active' : 'Inactive' }}</x-badge>
                             <x-badge>{{ $location->bookings_count }} bookings</x-badge>
                         </div>
+                        @php $todayHours = $location->workingHours->firstWhere('day_of_week', now()->dayOfWeek); @endphp
+                        <p class="mt-2 text-sm text-graphite-500">
+                            Today: {{ ! $todayHours || $todayHours->is_closed ? 'Closed' : \Carbon\Carbon::parse($todayHours->opens_at)->format('g:i A').' – '.\Carbon\Carbon::parse($todayHours->closes_at)->format('g:i A') }}
+                            @if($location->phone) · {{ $location->phone }} @endif
+                        </p>
                     </div>
-                    <a href="{{ route('admin.locations.edit', $location) }}" class="btn-secondary">Edit</a>
+                    <div class="flex flex-col items-end gap-2">
+                        <a href="{{ route('admin.locations.edit', $location) }}" class="btn-secondary">Edit</a>
+                        <form method="POST" action="{{ route('admin.locations.toggle', $location) }}">
+                            @csrf @method('PATCH')
+                            <button type="submit" class="text-sm text-blue-600 hover:underline">{{ $location->is_active ? 'Deactivate' : 'Activate' }}</button>
+                        </form>
+                        @if($location->bookings_count === 0)
+                            <form method="POST" action="{{ route('admin.locations.destroy', $location) }}" onsubmit="return confirm('Delete this location?')">
+                                @csrf @method('DELETE')
+                                <button type="submit" class="text-sm text-red-600 hover:underline">Delete</button>
+                            </form>
+                        @endif
+                    </div>
                 </div>
             </x-card>
         @empty

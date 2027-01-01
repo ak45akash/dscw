@@ -51,9 +51,9 @@ class BookingService
      * }  $data
      * @return array{booking: Booking, razorpay_order?: array{id: string, amount: int, currency: string, key: string}}
      */
-    public function create(array $data): array
+    public function create(array $data, bool $manual = false): array
     {
-        if (! $this->settings->get('booking', 'online_bookings_enabled', true)) {
+        if (! $manual && ! $this->settings->get('booking', 'online_bookings_enabled', true)) {
             throw new RuntimeException('Online bookings are currently disabled.');
         }
 
@@ -76,7 +76,7 @@ class BookingService
         $paymentStatus = Booking::PAYMENT_UNPAID;
 
         if ($paymentMethod === Booking::PAYMENT_AT_LOCATION) {
-            if (! $requireApproval && $autoConfirm) {
+            if ($manual || (! $requireApproval && $autoConfirm)) {
                 $status = Booking::STATUS_CONFIRMED;
             }
         } else {
@@ -97,10 +97,10 @@ class BookingService
         // seat cannot both pass the availability check. The availability
         // re-check must be the first plain read after the lock so it sees
         // bookings committed by whoever held the lock before us.
-        $booking = DB::transaction(function () use ($data, $location, $service, $addons, $date, $startTime, $extraDuration, $status, $paymentMethod, $paymentStatus, $basePrice, $serviceDiscount, $totalDuration) {
+        $booking = DB::transaction(function () use ($data, $location, $service, $addons, $date, $startTime, $extraDuration, $status, $paymentMethod, $paymentStatus, $basePrice, $serviceDiscount, $totalDuration, $manual) {
             Location::query()->whereKey($location->id)->lockForUpdate()->firstOrFail();
 
-            $slots = $this->availability->slotsFor($location, $service, $date, $extraDuration);
+            $slots = $this->availability->slotsFor($location, $service, $date, $extraDuration, admin: $manual);
             $match = collect($slots)->firstWhere('start', $startTime->format('H:i'));
 
             if (! $match) {
@@ -703,11 +703,28 @@ class BookingService
 
         $old = $booking->status;
 
-        $booking->update([
+        if ($status !== $old && ! in_array($status, $booking->allowedNextStatuses(), true)) {
+            throw new InvalidArgumentException(
+                'A '.str_replace('_', ' ', $old).' booking cannot be moved to '.str_replace('_', ' ', $status).'.'
+            );
+        }
+
+        $updates = [
             'status' => $status,
             'confirmed_at' => $status === Booking::STATUS_CONFIRMED ? ($booking->confirmed_at ?? now()) : $booking->confirmed_at,
-            'cancelled_at' => $status === Booking::STATUS_CANCELLED ? now() : null,
-        ]);
+            'cancelled_at' => $status === Booking::STATUS_CANCELLED ? now() : $booking->cancelled_at,
+        ];
+
+        // Completing a pay-at-location booking means the balance was
+        // collected at the counter.
+        if ($status === Booking::STATUS_COMPLETED && $booking->payment_method === Booking::PAYMENT_AT_LOCATION) {
+            $updates['amount_paid'] = (float) $booking->price;
+            $updates['balance_due'] = 0;
+            $updates['payment_status'] = Booking::PAYMENT_PAID;
+            $updates['paid_at'] = $booking->paid_at ?? now();
+        }
+
+        $booking->update($updates);
 
         $this->auditLog->log(
             module: 'bookings',
@@ -726,7 +743,52 @@ class BookingService
             }
         }
 
+        if ($status === Booking::STATUS_CANCELLED && $old !== Booking::STATUS_CANCELLED) {
+            $this->sendCancellationEmails($booking, 0.0);
+        }
+
         return $booking;
+    }
+
+    /** Admin reschedule: slot/capacity/blocked-date rules re-checked, self excluded. */
+    public function reschedule(Booking $booking, string $date, string $startTime): Booking
+    {
+        if (! in_array($booking->status, [Booking::STATUS_PENDING, Booking::STATUS_CONFIRMED], true)) {
+            throw new InvalidArgumentException('Only pending or confirmed bookings can be rescheduled.');
+        }
+
+        $booking->loadMissing(['location', 'service', 'addons']);
+        $newDate = Carbon::parse($date)->startOfDay();
+        $newStart = Carbon::parse($date.' '.$startTime);
+        $extra = max(0, (int) $booking->duration_minutes - (int) $booking->service->duration_minutes);
+
+        return DB::transaction(function () use ($booking, $newDate, $newStart, $extra, $startTime) {
+            Location::query()->whereKey($booking->location_id)->lockForUpdate()->firstOrFail();
+
+            $slots = $this->availability->slotsFor(
+                $booking->location, $booking->service, $newDate, $extra,
+                excludeBookingId: $booking->id, admin: true,
+            );
+
+            if (! collect($slots)->firstWhere('start', $newStart->format('H:i'))) {
+                throw new InvalidArgumentException('The selected time slot is not available for rescheduling.');
+            }
+
+            $old = $booking->booking_date->toDateString().' '.$booking->start_time;
+            $end = $newStart->copy()->addMinutes((int) $booking->duration_minutes);
+
+            $booking->update([
+                'booking_date' => $newDate->toDateString(),
+                'start_time' => $newStart->format('H:i:s'),
+                'end_time' => $end->format('H:i:s'),
+                'ends_at' => $end->toDateTimeString(),
+            ]);
+
+            $this->auditLog->log('bookings', 'rescheduled', $booking,
+                ['slot' => $old], ['slot' => $newDate->toDateString().' '.$startTime, 'reference' => $booking->reference]);
+
+            return $booking->fresh(['location', 'service', 'coupon', 'addons']);
+        }, 3);
     }
 
     /**

@@ -12,10 +12,13 @@
             </div>
             <dl class="grid gap-4 sm:grid-cols-2 text-sm">
                 <div><dt class="text-graphite-500">Customer</dt><dd class="font-medium">{{ $booking->customer_name }}</dd></div>
-                <div><dt class="text-graphite-500">Phone</dt><dd>{{ $booking->customer_phone }}</dd></div>
+                <div><dt class="text-graphite-500">Phone</dt><dd>{{ $booking->customer_phone }}
+                    @if($booking->whatsappUrl()) · <a href="{{ $booking->whatsappUrl() }}" target="_blank" rel="noopener" class="font-medium text-green-600 hover:underline">WhatsApp customer</a>@endif
+                </dd></div>
                 <div><dt class="text-graphite-500">Email</dt><dd>{{ $booking->customer_email }}</dd></div>
                 <div><dt class="text-graphite-500">Vehicle</dt><dd>{{ $booking->vehicle_make_model }} @if($booking->vehicle_plate)({{ $booking->vehicle_plate }})@endif</dd></div>
-                <div><dt class="text-graphite-500">Service</dt><dd>{{ $booking->service?->name }} — {{ $booking->formattedPrice() }}</dd></div>
+                <div><dt class="text-graphite-500">Service</dt><dd>{{ $booking->service?->name }}</dd></div>
+                <div><dt class="text-graphite-500">Total</dt><dd class="font-semibold">{{ $booking->formattedPrice() }}</dd></div>
                 @if($booking->addons->isNotEmpty())
                     <div class="sm:col-span-2">
                         <dt class="text-graphite-500">Add-ons</dt>
@@ -55,16 +58,38 @@
 
         <x-card>
             <h3 class="mb-4 font-semibold">Update status</h3>
-            <form method="POST" action="{{ route('admin.bookings.status', $booking) }}" class="space-y-4">
-                @csrf
-                @method('PATCH')
-                <select name="status" class="form-input">
-                    @foreach(['pending','confirmed','completed','cancelled','no_show'] as $status)
-                        <option value="{{ $status }}" @selected($booking->status === $status)>{{ ucfirst(str_replace('_',' ', $status)) }}</option>
+            @error('status')<p class="mb-3 text-sm text-red-600">{{ $message }}</p>@enderror
+            @if($booking->allowedNextStatuses())
+                <div class="space-y-2">
+                    @foreach($booking->allowedNextStatuses() as $status)
+                        <form method="POST" action="{{ route('admin.bookings.status', $booking) }}"
+                              @if($status === 'cancelled') onsubmit="return confirm('Cancel this booking? The slot will be released immediately.')" @endif>
+                            @csrf
+                            @method('PATCH')
+                            <input type="hidden" name="status" value="{{ $status }}">
+                            <x-button type="submit" class="w-full" :variant="$status === 'cancelled' ? 'secondary' : 'primary'">
+                                {{ ['confirmed' => 'Confirm booking', 'completed' => 'Mark completed (balance collected)', 'cancelled' => 'Cancel booking', 'no_show' => 'Mark no-show'][$status] }}
+                            </x-button>
+                        </form>
                     @endforeach
-                </select>
-                <x-button type="submit" class="w-full">Save status</x-button>
-            </form>
+                </div>
+            @else
+                <p class="text-sm text-graphite-500">This booking is {{ $booking->statusLabel() }} and cannot be changed further.</p>
+            @endif
+
+            @if(in_array($booking->status, ['pending', 'confirmed'], true))
+                <div class="mt-6 border-t border-graphite-200 pt-4 dark:border-graphite-700">
+                    <h3 class="mb-2 font-semibold">Reschedule</h3>
+                    @error('reschedule')<p class="mb-2 text-sm text-red-600">{{ $message }}</p>@enderror
+                    <form method="POST" action="{{ route('admin.bookings.reschedule', $booking) }}" class="space-y-3">
+                        @csrf
+                        @method('PATCH')
+                        <x-input type="date" name="booking_date" :value="$booking->booking_date->toDateString()" required />
+                        <x-input type="time" name="start_time" :value="substr($booking->start_time, 0, 5)" required />
+                        <x-button type="submit" variant="secondary" class="w-full">Reschedule booking</x-button>
+                    </form>
+                </div>
+            @endif
 
             @if($booking->payment_method === 'online' && $booking->razorpay_payment_id)
                 <div class="mt-6 border-t border-graphite-200 pt-4 dark:border-graphite-700">
@@ -87,4 +112,18 @@
             @endif
         </x-card>
     </div>
+
+    @if($history->isNotEmpty())
+        <x-card class="mt-6">
+            <h3 class="mb-3 font-semibold">History</h3>
+            <ul class="space-y-2 text-sm">
+                @foreach($history as $entry)
+                    <li class="flex flex-wrap justify-between gap-2 border-b border-graphite-100 pb-2 dark:border-graphite-800">
+                        <span>{{ ucfirst(str_replace('_', ' ', $entry->action)) }}@if(!empty($entry->new_values['status'])) — {{ str_replace('_', ' ', $entry->new_values['status']) }}@endif</span>
+                        <span class="text-graphite-500">{{ $entry->created_at->format('d M Y, g:i A') }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        </x-card>
+    @endif
 </x-layouts.admin>
