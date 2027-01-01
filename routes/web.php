@@ -107,8 +107,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::post('editor/uploads', [EditorUploadController::class, 'store'])->name('editor.uploads.store');
 
+        Route::patch('services/{service}/toggle', [AdminServiceController::class, 'toggle'])->name('services.toggle');
+        Route::post('services/{service}/duplicate', [AdminServiceController::class, 'duplicate'])->name('services.duplicate');
+        Route::post('services/bulk', [AdminServiceController::class, 'bulk'])->name('services.bulk');
         Route::resource('services', AdminServiceController::class)->except(['show']);
+        Route::patch('service-categories/{serviceCategory}/toggle', [ServiceCategoryController::class, 'toggle'])->name('service-categories.toggle');
         Route::resource('service-categories', ServiceCategoryController::class)->except(['show']);
+        Route::patch('service-addons/{serviceAddon}/toggle', [ServiceAddonController::class, 'toggle'])->name('service-addons.toggle');
+        Route::post('service-addons/{serviceAddon}/duplicate', [ServiceAddonController::class, 'duplicate'])->name('service-addons.duplicate');
         Route::resource('service-addons', ServiceAddonController::class)->except(['show']);
         Route::resource('locations', LocationController::class)->except(['show']);
         Route::resource('blocked-dates', BlockedDateController::class)->except(['show']);

@@ -21,7 +21,9 @@ class HomeController extends Controller
             'businessName' => $business['business_name'] ?? config('dscw.business.name'),
             'tagline' => $business['tagline'] ?? config('dscw.business.tagline'),
             'city' => $business['city'] ?? 'Sahibzada Ajit Singh Nagar',
-            'featuredServices' => Service::query()->active()->with('category')->orderBy('price')->take(6)->get(),
+            'featuredServices' => ($featured = Service::query()->active()->featured()->with('category')->take(6)->get())->isNotEmpty()
+                ? $featured
+                : Service::query()->active()->with('category')->orderBy('display_order')->orderBy('price')->take(6)->get(),
             'latestPosts' => BlogPost::query()->published()->with('category')->latest('published_at')->take(3)->get(),
             'testimonials' => Testimonial::query()->active()->featured()->orderBy('display_order')->take(8)->get(),
             'locations' => Location::query()->active()->orderBy('display_order')->get(),

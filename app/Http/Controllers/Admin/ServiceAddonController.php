@@ -15,13 +15,43 @@ class ServiceAddonController extends Controller
 {
     public function __construct(private AuditLogService $auditLog) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
         abort_unless(auth()->user()?->hasPermission('services.manage'), 403);
 
-        $addons = ServiceAddon::query()->orderBy('display_order')->orderBy('name')->paginate(20);
+        $addons = ServiceAddon::query()->with('services:id,name')->withCount('bookingLines')
+            ->when($request->filled('q'), fn ($q) => $q->where('name', 'like', '%'.$request->string('q').'%'))
+            ->when($request->input('status') === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($request->input('status') === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->orderBy('display_order')->orderBy('name')->paginate(20)->withQueryString();
 
-        return view('admin.service-addons.index', compact('addons'));
+        return view('admin.service-addons.index', [
+            'addons' => $addons,
+            'filters' => $request->only(['q', 'status']),
+        ]);
+    }
+
+    public function toggle(ServiceAddon $serviceAddon): RedirectResponse
+    {
+        abort_unless(auth()->user()?->hasPermission('services.manage'), 403);
+        $serviceAddon->update(['is_active' => ! $serviceAddon->is_active]);
+
+        return back()->with('success', $serviceAddon->is_active ? 'Add-on activated.' : 'Add-on deactivated.');
+    }
+
+    public function duplicate(ServiceAddon $serviceAddon): RedirectResponse
+    {
+        abort_unless(auth()->user()?->hasPermission('services.manage'), 403);
+        $copy = $serviceAddon->replicate();
+        $copy->name = $serviceAddon->name.' (Copy)';
+        $copy->slug = $this->uniqueSlug($copy->name);
+        $copy->is_active = false;
+        $copy->display_order = (int) ServiceAddon::query()->max('display_order') + 1;
+        $copy->save();
+        $copy->services()->sync($serviceAddon->services()->pluck('services.id'));
+
+        return redirect()->route('admin.service-addons.edit', $copy)
+            ->with('success', 'Add-on duplicated as inactive copy.');
     }
 
     public function create(): View
@@ -83,6 +113,10 @@ class ServiceAddonController extends Controller
     public function destroy(ServiceAddon $serviceAddon): RedirectResponse
     {
         abort_unless(auth()->user()?->hasPermission('services.manage'), 403);
+
+        if ($serviceAddon->bookingLines()->exists()) {
+            return back()->withErrors(['addon' => 'Cannot delete an add-on that has bookings. Deactivate it instead.']);
+        }
 
         $old = $serviceAddon->toArray();
         $serviceAddon->services()->detach();

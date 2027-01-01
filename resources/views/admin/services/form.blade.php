@@ -138,6 +138,20 @@
                     <input type="checkbox" name="is_featured" id="is_featured" value="1" @checked(old('is_featured', $service->is_featured))>
                     <x-label for="is_featured" class="mb-0">Featured</x-label>
                 </div>
+                <div>
+                    <x-label for="featured_order">Featured order</x-label>
+                    <x-input type="number" min="0" name="featured_order" id="featured_order" :value="old('featured_order', $service->featured_order ?? 0)" />
+                    <x-form-hint>Featured services appear first on the home page, in this order.</x-form-hint>
+                </div>
+                <div class="sm:col-span-2">
+                    <x-label for="meta_title">SEO title</x-label>
+                    <x-input name="meta_title" id="meta_title" :value="old('meta_title', $service->meta_title)" />
+                    <x-form-hint>Optional. Shown in search results for this service page.</x-form-hint>
+                </div>
+                <div class="sm:col-span-2">
+                    <x-label for="meta_description">SEO description</x-label>
+                    <textarea name="meta_description" id="meta_description" rows="2" class="form-input">{{ old('meta_description', $service->meta_description) }}</textarea>
+                </div>
             </div>
         </x-card>
 

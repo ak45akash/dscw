@@ -20,7 +20,7 @@ class ServiceController extends Controller
 
         // All active services, including ones without a category (admin may
         // add a service before assigning a category; it must still show).
-        $allServices = Service::query()->active()->with('category')->orderBy('price')->get();
+        $allServices = Service::query()->active()->with('category')->orderBy('display_order')->orderBy('price')->get();
 
         return view('public.services.index', [
             'categories' => $categories,

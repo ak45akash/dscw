@@ -24,11 +24,66 @@ class ServiceController extends Controller
         private ServiceImageService $serviceImages,
     ) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $services = Service::query()->with('category')->orderBy('display_order')->paginate(20);
+        $services = Service::query()->with('category')->withCount('bookings')
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', '%'.$request->string('q').'%')
+                ->orWhere('short_description', 'like', '%'.$request->string('q').'%')))
+            ->when($request->filled('category'), fn ($q) => $q->where('service_category_id', $request->integer('category')))
+            ->when($request->input('status') === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($request->input('status') === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->when($request->boolean('featured'), fn ($q) => $q->where('is_featured', true))
+            ->orderBy('display_order')->orderBy('name')
+            ->paginate(20)->withQueryString();
 
-        return view('admin.services.index', compact('services'));
+        return view('admin.services.index', [
+            'services' => $services,
+            'categories' => ServiceCategory::query()->orderBy('display_order')->get(),
+            'filters' => $request->only(['q', 'category', 'status', 'featured']),
+        ]);
+    }
+
+    /** Quick activate/deactivate or featured toggle straight from the list. */
+    public function toggle(Request $request, Service $service): RedirectResponse
+    {
+        $field = $request->validate(['field' => ['required', 'in:is_active,is_featured']])['field'];
+        $old = $service->toArray();
+        $service->update([$field => ! $service->{$field}]);
+        $this->auditLog->log('services', 'updated', $service, $old, $service->fresh()->toArray());
+
+        return back()->with('success', $field === 'is_active'
+            ? ($service->is_active ? 'Service activated.' : 'Service deactivated.')
+            : ($service->is_featured ? 'Service marked featured.' : 'Service removed from featured.'));
+    }
+
+    public function duplicate(Service $service): RedirectResponse
+    {
+        $copy = $service->replicate();
+        $copy->name = $service->name.' (Copy)';
+        $copy->slug = $this->uniqueSlug($copy->name);
+        $copy->is_active = false;
+        $copy->is_featured = false;
+        $copy->display_order = (int) Service::query()->max('display_order') + 1;
+        $copy->save();
+        $copy->addons()->sync($service->addons()->pluck('service_addons.id'));
+        $this->auditLog->log('services', 'created', $copy, null, $copy->toArray());
+
+        return redirect()->route('admin.services.edit', $copy)
+            ->with('success', 'Service duplicated as inactive copy. Review and activate it when ready.');
+    }
+
+    public function bulk(Request $request): RedirectResponse
+    {
+        $data = $request->validate([
+            'service_ids' => ['required', 'array', 'min:1'],
+            'service_ids.*' => ['integer', 'exists:services,id'],
+            'action' => ['required', 'in:activate,deactivate'],
+        ]);
+        $count = Service::query()->whereIn('id', $data['service_ids'])
+            ->update(['is_active' => $data['action'] === 'activate']);
+
+        return back()->with('success', $count.' service(s) '.($data['action'] === 'activate' ? 'activated.' : 'deactivated.'));
     }
 
     public function create(): View
