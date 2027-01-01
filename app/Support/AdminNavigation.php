@@ -10,7 +10,7 @@ class AdminNavigation
     {
         return [
             [
-                'label' => 'Dashboard',
+                'label' => 'Overview',
                 'items' => [
                     ['label' => 'Overview', 'route' => 'admin.dashboard', 'permission' => 'dashboard.view'],
                     ['label' => "Today's Bookings", 'route' => 'admin.bookings.today', 'permission' => 'bookings.view'],
@@ -20,7 +20,7 @@ class AdminNavigation
             [
                 'label' => 'Bookings',
                 'items' => [
-                    ['label' => 'All Bookings', 'route' => 'admin.bookings.index', 'permission' => 'bookings.view', 'active' => ['admin.bookings.index', 'admin.bookings.show']],
+                    ['label' => 'All Bookings', 'route' => 'admin.bookings.index', 'permission' => 'bookings.view', 'active' => ['admin.bookings.index', 'admin.bookings.show'], 'count' => 'pending_bookings'],
                     ['label' => 'Blocked Dates', 'route' => 'admin.blocked-dates.index', 'permission' => 'bookings.manage'],
                     ['label' => 'Booking Rules', 'route' => 'admin.settings.booking', 'permission' => 'bookings.manage'],
                 ],
@@ -34,7 +34,7 @@ class AdminNavigation
                 ],
             ],
             [
-                'label' => 'Content',
+                'label' => 'Website',
                 'items' => [
                     ['label' => 'Pages', 'route' => 'admin.pages.index', 'permission' => 'content.view'],
                     ['label' => 'Posts', 'route' => 'admin.blog-posts.index', 'permission' => 'content.view', 'active' => ['admin.blog-posts.*']],
@@ -43,7 +43,7 @@ class AdminNavigation
                     ['label' => 'Testimonials', 'route' => 'admin.testimonials.index', 'permission' => 'content.view'],
                     ['label' => 'Gallery', 'route' => 'admin.gallery-items.index', 'permission' => 'content.view'],
                     ['label' => 'FAQs', 'route' => 'admin.faqs.index', 'permission' => 'content.view'],
-                    ['label' => 'Enquiries', 'route' => 'admin.enquiries.index', 'permission' => 'content.view', 'active' => ['admin.enquiries.index', 'admin.enquiries.show']],
+                    ['label' => 'Enquiries', 'route' => 'admin.enquiries.index', 'permission' => 'content.view', 'active' => ['admin.enquiries.index', 'admin.enquiries.show'], 'count' => 'new_enquiries'],
                 ],
             ],
             [
@@ -117,10 +117,22 @@ class AdminNavigation
 
     public static function visibleForUser($user): array
     {
+        $counts = [
+            'pending_bookings' => \App\Models\Booking::query()->where('status', \App\Models\Booking::STATUS_PENDING)->count(),
+            'new_enquiries' => \App\Models\ContactEnquiry::query()->where('status', 'new')->count(),
+        ];
+
         return collect(self::groups())
-            ->map(function (array $group) use ($user) {
+            ->map(function (array $group) use ($user, $counts) {
                 $items = collect($group['items'])
                     ->filter(fn (array $item) => $user->hasPermission($item['permission']))
+                    ->map(function (array $item) use ($counts) {
+                        if (! empty($item['count'])) {
+                            $item['count_value'] = $counts[$item['count']] ?? 0;
+                        }
+
+                        return $item;
+                    })
                     ->values()
                     ->all();
 

@@ -240,7 +240,7 @@ class Phase4OpsTest extends TestCase
         $this->actingAs($this->admin())
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Phase 4 Complete', false)
-            ->assertSee('Add-ons, media library', false);
+            ->assertSee('Quick Actions', false)
+            ->assertSee('Revenue This Month', false);
     }
 }

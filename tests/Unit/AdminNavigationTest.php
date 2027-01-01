@@ -12,10 +12,10 @@ class AdminNavigationTest extends TestCase
         $labels = collect(AdminNavigation::groups())->pluck('label')->all();
 
         $this->assertSame([
-            'Dashboard',
+            'Overview',
             'Bookings',
             'Services',
-            'Content',
+            'Website',
             'Marketing',
             'Business',
             'Reports',

@@ -32,7 +32,7 @@
         </button>
     </div>
 
-    <nav class="admin-sidebar-scroll h-[calc(100vh-4rem)] overflow-y-auto p-4" aria-label="Admin">
+    <nav class="admin-sidebar-scroll h-[calc(100vh-8.5rem)] overflow-y-auto p-4" aria-label="Admin">
         @foreach($adminNavigation ?? [] as $group)
             @php
                 $groupKey = \Illuminate\Support\Str::slug($group['label']);
@@ -90,7 +90,9 @@
                                 ])
                             >
                                 <span>{{ $item['label'] }}</span>
-                                @if(!empty($item['badge']))
+                                @if(!empty($item['count_value']))
+                                    <span class="rounded-full bg-blue-600 px-2 py-0.5 text-xs font-semibold text-white">{{ $item['count_value'] }}</span>
+                                @elseif(!empty($item['badge']))
                                     <x-badge color="gray">{{ $item['badge'] }}</x-badge>
                                 @endif
                             </a>
@@ -100,4 +102,14 @@
             </div>
         @endforeach
     </nav>
+
+    <div class="absolute inset-x-0 bottom-0 border-t border-graphite-200 bg-white p-4 dark:border-graphite-800 dark:bg-graphite-900">
+        <a href="{{ route('home') }}" target="_blank" rel="noopener" class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-graphite-700 hover:bg-graphite-100 dark:text-graphite-200 dark:hover:bg-graphite-800">
+            <span>View Website</span><span aria-hidden="true">↗</span>
+        </a>
+        <form method="POST" action="{{ route('admin.logout') }}">
+            @csrf
+            <button type="submit" class="flex w-full items-center rounded-lg px-3 py-2 text-left text-sm font-medium text-graphite-700 hover:bg-graphite-100 dark:text-graphite-200 dark:hover:bg-graphite-800">Sign Out</button>
+        </form>
+    </div>
 </aside>

@@ -211,7 +211,7 @@ class Phase3CmsTest extends TestCase
         $this->actingAs($this->admin())
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Phase 3 Complete', false)
-            ->assertSee('Phase 4 Complete', false);
+            ->assertSee('Recent Bookings', false)
+            ->assertSee('Quick Actions', false);
     }
 }

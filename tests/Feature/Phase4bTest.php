@@ -171,8 +171,8 @@ class Phase4bTest extends TestCase
         $this->actingAs($this->admin())
             ->get(route('admin.dashboard'))
             ->assertOk()
-            ->assertSee('Phase 4 Complete', false)
-            ->assertSee('Add-ons, media library, SMS reminders', false);
+            ->assertSee('Quick Actions', false)
+            ->assertSee('New Enquiries', false);
     }
 
     public function test_sms_service_skips_when_disabled(): void

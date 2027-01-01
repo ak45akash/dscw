@@ -79,7 +79,7 @@ class SystemSettingsController extends Controller
         $this->settings->setMany('analytics', [
             'ga_measurement_id' => $data['ga_measurement_id'] ?? '',
             'gtm_container_id' => $data['gtm_container_id'] ?? '',
-        ]);
+        ], ['ga_measurement_id', 'gtm_container_id']);
 
         $this->settings->setMany('sms', [
             'enabled' => ['value' => $request->boolean('sms_enabled'), 'type' => 'boolean'],

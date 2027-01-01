@@ -48,7 +48,7 @@ class AdminUiPolishTest extends TestCase
 
         // Active Dashboard group should start open so Overview stays visible.
         $response
-            ->assertSee('data-nav-group="dashboard"', false)
+            ->assertSee('data-nav-group="overview"', false)
             ->assertSee('data-nav-default-open="1"', false);
     }
 

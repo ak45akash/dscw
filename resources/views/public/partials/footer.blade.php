@@ -9,10 +9,18 @@
     <div class="container-custom py-12 sm:py-16">
         <div class="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
             <div class="sm:col-span-2 lg:col-span-1">
-                <h3 class="mb-4 text-lg font-bold sm:text-xl">Diamond Steam Car Wash</h3>
+                <h3 class="mb-4 text-lg font-bold sm:text-xl">{{ $businessName ?? 'Diamond Steam Car Wash' }}</h3>
                 <p class="mb-4 text-sm leading-relaxed text-gray-400">
                     Premium car wash and detailing in {{ $city }} and Matour, Punjab.
                 </p>
+                @if(!empty($business['facebook_url']) || !empty($business['instagram_url']) || !empty($business['youtube_url']) || !empty($business['whatsapp_number']))
+                    <div class="flex flex-wrap gap-x-4 gap-y-2 text-sm">
+                        @if(!empty($business['facebook_url']))<a href="{{ $business['facebook_url'] }}" target="_blank" rel="noopener" class="text-gray-400 transition-colors hover:text-white">Facebook</a>@endif
+                        @if(!empty($business['instagram_url']))<a href="{{ $business['instagram_url'] }}" target="_blank" rel="noopener" class="text-gray-400 transition-colors hover:text-white">Instagram</a>@endif
+                        @if(!empty($business['youtube_url']))<a href="{{ $business['youtube_url'] }}" target="_blank" rel="noopener" class="text-gray-400 transition-colors hover:text-white">YouTube</a>@endif
+                        @if(!empty($business['whatsapp_number']))<a href="https://wa.me/{{ preg_replace('/[^0-9]/', '', $business['whatsapp_number']) }}" target="_blank" rel="noopener" class="text-gray-400 transition-colors hover:text-white">WhatsApp</a>@endif
+                    </div>
+                @endif
             </div>
 
             <div>
@@ -61,7 +69,7 @@
     <div class="border-t border-gray-800">
         <div class="container-custom flex flex-col items-center justify-between gap-4 py-6 text-center md:flex-row md:text-left">
             <p class="text-sm text-gray-400">
-                &copy; {{ date('Y') }} Diamond Steam Car Wash. All rights reserved.
+                &copy; {{ date('Y') }} {{ $businessName ?? 'Diamond Steam Car Wash' }}. All rights reserved.
             </p>
             <div class="flex flex-wrap items-center justify-center gap-x-6 gap-y-2">
                 <a href="{{ route('privacy') }}" class="text-sm text-gray-400 transition-colors hover:text-white">Privacy Policy</a>
