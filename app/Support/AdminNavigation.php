@@ -70,8 +70,9 @@ class AdminNavigation
             [
                 'label' => 'System',
                 'items' => [
-                    ['label' => 'Users & Admins', 'route' => 'admin.users.index', 'permission' => 'system.manage', 'active' => ['admin.users.*']],
+                    ['label' => 'Users & Admins', 'route' => 'admin.users.index', 'permission' => 'system.view', 'active' => ['admin.users.*']],
                     ['label' => 'Audit Logs', 'route' => 'admin.audit-logs.index', 'permission' => 'system.view', 'active' => ['admin.audit-logs.*']],
+                    ['label' => 'System Health', 'route' => 'admin.system.health', 'permission' => 'system.manage', 'super_only' => true],
                     ['label' => 'Cache & Settings', 'route' => 'admin.system.settings', 'permission' => 'system.manage'],
                 ],
             ],
@@ -125,7 +126,7 @@ class AdminNavigation
         return collect(self::groups())
             ->map(function (array $group) use ($user, $counts) {
                 $items = collect($group['items'])
-                    ->filter(fn (array $item) => $user->hasPermission($item['permission']))
+                    ->filter(fn (array $item) => $user->hasPermission($item['permission']) && (empty($item['super_only']) || $user->isSuperAdmin()))
                     ->map(function (array $item) use ($counts) {
                         if (! empty($item['count'])) {
                             $item['count_value'] = $counts[$item['count']] ?? 0;

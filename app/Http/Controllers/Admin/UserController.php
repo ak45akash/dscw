@@ -16,29 +16,32 @@ class UserController extends Controller
 {
     public function __construct(private AuditLogService $auditLog) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $this->authorizePermission('system.manage');
+        $this->authorizeStaff();
 
-        $users = User::query()->with('roles')->orderBy('name')->paginate(20);
+        $users = User::query()->with('roles')
+            ->when(! auth()->user()->isSuperAdmin(), fn ($q) => $q->whereDoesntHave('roles', fn ($r) => $r->where('name', 'super_admin')))
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%'.$request->string('q').'%')->orWhere('email', 'like', '%'.$request->string('q').'%')))
+            ->orderBy('name')->paginate(20)->withQueryString();
 
         return view('admin.users.index', compact('users'));
     }
 
     public function create(): View
     {
-        $this->authorizePermission('system.manage');
+        $this->authorizeStaff();
 
         return view('admin.users.form', [
             'user' => new User(['is_active' => true]),
-            'roles' => Role::query()->orderBy('label')->get(),
+            'roles' => Role::query()->when(! auth()->user()->isSuperAdmin(), fn ($q) => $q->where('name', '!=', 'super_admin'))->orderBy('label')->get(),
             'selectedRoleIds' => [],
         ]);
     }
 
     public function store(Request $request): RedirectResponse
     {
-        $this->authorizePermission('system.manage');
+        $this->authorizeStaff();
 
         $data = $this->validated($request);
         $roleIds = $data['role_ids'];
@@ -59,18 +62,20 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
-        $this->authorizePermission('system.manage');
+        $this->authorizeStaff();
+        $this->guardSuperTarget($user);
 
         return view('admin.users.form', [
             'user' => $user->load('roles'),
-            'roles' => Role::query()->orderBy('label')->get(),
+            'roles' => Role::query()->when(! auth()->user()->isSuperAdmin(), fn ($q) => $q->where('name', '!=', 'super_admin'))->orderBy('label')->get(),
             'selectedRoleIds' => $user->roles->pluck('id')->all(),
         ]);
     }
 
     public function update(Request $request, User $user): RedirectResponse
     {
-        $this->authorizePermission('system.manage');
+        $this->authorizeStaff();
+        $this->guardSuperTarget($user);
 
         $data = $this->validated($request, $user);
         $roleIds = $data['role_ids'];
@@ -102,7 +107,7 @@ class UserController extends Controller
 
     public function destroy(User $user): RedirectResponse
     {
-        $this->authorizePermission('system.manage');
+        abort_unless(auth()->user()?->isSuperAdmin(), 403);
 
         if ($user->id === auth()->id()) {
             return back()->withErrors(['user' => 'You cannot delete your own account.']);
@@ -135,6 +140,12 @@ class UserController extends Controller
             'role_ids.*' => ['integer', 'exists:roles,id'],
         ]);
 
+        if (! auth()->user()->isSuperAdmin()) {
+            $superId = Role::query()->where('name', 'super_admin')->value('id');
+            $data['role_ids'] = array_values(array_filter($data['role_ids'], fn ($id) => (int) $id !== (int) $superId));
+            abort_if(empty($data['role_ids']), 422, 'Choose at least one role.');
+        }
+
         return [
             ...$data,
             'is_active' => $request->boolean('is_active'),
@@ -162,8 +173,15 @@ class UserController extends Controller
         return User::query()->whereHas('roles', fn ($q) => $q->where('name', 'super_admin'))->count();
     }
 
-    private function authorizePermission(string $permission): void
+    private function authorizeStaff(): void
     {
-        abort_unless(auth()->user()?->hasPermission($permission), 403);
+        abort_unless(auth()->user()?->hasPermission('system.view') || auth()->user()?->hasPermission('system.manage'), 403);
+    }
+
+    private function guardSuperTarget(User $user): void
+    {
+        if (! auth()->user()->isSuperAdmin() && $user->isSuperAdmin()) {
+            abort(403);
+        }
     }
 }

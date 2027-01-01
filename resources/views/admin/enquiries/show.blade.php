@@ -19,11 +19,15 @@
             <p class="whitespace-pre-wrap">{{ $enquiry->message }}</p>
         </div>
         <p class="text-xs text-graphite-500">Received {{ $enquiry->created_at?->format('M j, Y H:i') }}</p>
+        <div class="flex flex-wrap gap-2">
+            @if($enquiry->whatsappUrl())<a href="{{ $enquiry->whatsappUrl() }}" target="_blank" rel="noopener" class="btn-secondary">Reply on WhatsApp</a>@endif
+            <a href="mailto:{{ $enquiry->email }}" class="btn-secondary">Reply by Email</a>
+        </div>
         <form method="POST" action="{{ route('admin.enquiries.status', $enquiry) }}" class="flex flex-wrap gap-2">
             @csrf
             @method('PATCH')
             <select name="status" class="form-input w-auto">
-                @foreach(['new', 'read', 'archived'] as $status)
+                @foreach(['new', 'read', 'replied', 'closed', 'archived'] as $status)
                     <option value="{{ $status }}" @selected($enquiry->status === $status)>{{ ucfirst($status) }}</option>
                 @endforeach
             </select>

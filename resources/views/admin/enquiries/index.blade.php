@@ -1,7 +1,12 @@
 <x-layouts.admin title="Contact Enquiries" breadcrumb="Content / Enquiries">
+    <form method="GET" class="mb-4 flex flex-wrap gap-2">
+        <input type="search" name="q" value="{{ request('q') }}" placeholder="Search name, email, phone, subject" class="form-input w-72">
+        @if(request('status'))<input type="hidden" name="status" value="{{ request('status') }}">@endif
+        <x-button type="submit" variant="secondary">Search</x-button>
+    </form>
     <div class="mb-6 flex flex-wrap gap-2">
         <a href="{{ route('admin.enquiries.index') }}" @class(['btn-secondary', 'ring-2 ring-blue-500' => ! request('status')])>All</a>
-        @foreach(['new', 'read', 'archived'] as $status)
+        @foreach(['new', 'read', 'replied', 'closed', 'archived'] as $status)
             <a href="{{ route('admin.enquiries.index', ['status' => $status]) }}" @class(['btn-secondary', 'ring-2 ring-blue-500' => request('status') === $status])>{{ ucfirst($status) }}</a>
         @endforeach
     </div>
@@ -27,7 +32,9 @@
                             <td class="px-4 py-3">{{ $enquiry->subject ?: '—' }}</td>
                             <td class="px-4 py-3"><x-badge color="gray">{{ $enquiry->status }}</x-badge></td>
                             <td class="px-4 py-3">{{ $enquiry->created_at?->format('M j, Y H:i') }}</td>
-                            <td class="px-4 py-3 text-right">
+                            <td class="px-4 py-3 text-right space-x-3">
+                                @if($enquiry->whatsappUrl())<a href="{{ $enquiry->whatsappUrl() }}" target="_blank" rel="noopener" class="text-green-600 hover:underline">WhatsApp</a>@endif
+                                <a href="mailto:{{ $enquiry->email }}" class="text-blue-600 hover:underline">Email</a>
                                 <a href="{{ route('admin.enquiries.show', $enquiry) }}" class="text-blue-600 hover:underline">View</a>
                             </td>
                         </tr>

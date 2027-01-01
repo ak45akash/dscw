@@ -104,6 +104,7 @@
     </nav>
 
     <div class="absolute inset-x-0 bottom-0 border-t border-graphite-200 bg-white p-4 dark:border-graphite-800 dark:bg-graphite-900">
+        <a href="{{ route('admin.profile.edit') }}" class="flex items-center rounded-lg px-3 py-2 text-sm font-medium text-graphite-700 hover:bg-graphite-100 dark:text-graphite-200 dark:hover:bg-graphite-800"><span>My Profile</span></a>
         <a href="{{ route('home') }}" target="_blank" rel="noopener" class="flex items-center justify-between rounded-lg px-3 py-2 text-sm font-medium text-graphite-700 hover:bg-graphite-100 dark:text-graphite-200 dark:hover:bg-graphite-800">
             <span>View Website</span><span aria-hidden="true">↗</span>
         </a>

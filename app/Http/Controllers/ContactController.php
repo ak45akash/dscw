@@ -34,7 +34,7 @@ class ContactController extends Controller
     {
         $enquiry = ContactEnquiry::query()->create($request->validated());
 
-        $adminEmail = $this->settings->get('business', 'email');
+        $adminEmail = $this->settings->get('booking', 'notification_email') ?: $this->settings->get('business', 'email');
         if (filled($adminEmail)) {
             try {
                 Mail::to($adminEmail)->send(new ContactEnquiryMail($enquiry));

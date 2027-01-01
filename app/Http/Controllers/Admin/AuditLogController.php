@@ -16,6 +16,7 @@ class AuditLogController extends Controller
 
         $logs = AuditLog::query()
             ->with('user')
+            ->when($request->filled('q'), fn ($q) => $q->where(fn ($w) => $w->where('action', 'like', '%'.$request->string('q').'%')->orWhere('module', 'like', '%'.$request->string('q').'%')))
             ->when($request->filled('module'), fn ($q) => $q->where('module', $request->string('module')))
             ->when($request->filled('user_id'), fn ($q) => $q->where('user_id', $request->integer('user_id')))
             ->when($request->filled('from'), fn ($q) => $q->whereDate('created_at', '>=', $request->date('from')))
@@ -27,8 +28,8 @@ class AuditLogController extends Controller
         return view('admin.audit-logs.index', [
             'logs' => $logs,
             'modules' => AuditLog::query()->distinct()->orderBy('module')->pluck('module'),
-            'users' => User::query()->orderBy('name')->get(['id', 'name']),
-            'filters' => $request->only(['module', 'user_id', 'from', 'to']),
+            'users' => User::query()->when(! auth()->user()->isSuperAdmin(), fn ($q) => $q->whereDoesntHave('roles', fn ($r) => $r->where('name', 'super_admin')))->orderBy('name')->get(['id', 'name']),
+            'filters' => $request->only(['q', 'module', 'user_id', 'from', 'to']),
         ]);
     }
 

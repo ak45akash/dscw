@@ -14,6 +14,11 @@ class ContactEnquiryController extends Controller
     {
         $enquiries = ContactEnquiry::query()
             ->when($request->filled('status'), fn ($q) => $q->where('status', $request->string('status')))
+            ->when($request->filled('q'), function ($q) use ($request) {
+                $term = '%'.$request->string('q').'%';
+                $q->where(fn ($w) => $w->where('name', 'like', $term)->orWhere('email', 'like', $term)
+                    ->orWhere('phone', 'like', $term)->orWhere('subject', 'like', $term)->orWhere('message', 'like', $term));
+            })
             ->latest()
             ->paginate(25)
             ->withQueryString();
@@ -33,7 +38,7 @@ class ContactEnquiryController extends Controller
     public function updateStatus(Request $request, ContactEnquiry $enquiry): RedirectResponse
     {
         $data = $request->validate([
-            'status' => ['required', 'in:new,read,archived'],
+            'status' => ['required', 'in:new,read,replied,closed,archived'],
         ]);
 
         $enquiry->update($data);

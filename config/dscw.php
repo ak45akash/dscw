@@ -67,6 +67,7 @@ return [
                 'business.view',
                 'business.manage',
                 'reports.view',
+                'system.view',
             ],
         ],
     ],

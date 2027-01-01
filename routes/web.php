@@ -32,6 +32,8 @@ use App\Http\Controllers\Admin\SeoController;
 use App\Http\Controllers\Admin\ServiceAddonController;
 use App\Http\Controllers\Admin\ServiceCategoryController;
 use App\Http\Controllers\Admin\ServiceController as AdminServiceController;
+use App\Http\Controllers\Admin\ProfileController;
+use App\Http\Controllers\Admin\SystemHealthController;
 use App\Http\Controllers\Admin\SystemSettingsController;
 use App\Http\Controllers\Admin\TestimonialController;
 use App\Http\Controllers\Admin\UserController;
@@ -169,6 +171,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::get('audit-logs', [AuditLogController::class, 'index'])->name('audit-logs.index');
         Route::get('audit-logs/{auditLog}', [AuditLogController::class, 'show'])->name('audit-logs.show');
 
+        Route::get('system/health', SystemHealthController::class)->name('system.health');
+        Route::get('profile', [ProfileController::class, 'edit'])->name('profile.edit');
+        Route::put('profile', [ProfileController::class, 'update'])->name('profile.update');
         Route::get('system/settings', [SystemSettingsController::class, 'edit'])->name('system.settings');
         Route::put('system/settings', [SystemSettingsController::class, 'update'])->name('system.settings.update');
         Route::post('system/cache', [SystemSettingsController::class, 'clearCache'])->name('system.cache.clear');

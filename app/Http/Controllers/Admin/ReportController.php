@@ -76,17 +76,17 @@ class ReportController extends Controller
             );
         }
 
-        $paidTotal = (float) (clone $paidQuery)->sum('price');
+        $paidTotal = (float) (clone $paidQuery)->sum('amount_paid');
         $unpaidTotal = (float) (clone $unpaidAtLocation)->sum('price');
 
         $byDay = (clone $paidQuery)
-            ->select('booking_date', DB::raw('sum(price) as total'), DB::raw('count(*) as count'))
+            ->select('booking_date', DB::raw('sum(amount_paid) as total'), DB::raw('count(*) as count'))
             ->groupBy('booking_date')
             ->orderBy('booking_date')
             ->get();
 
         $byService = (clone $paidQuery)
-            ->select('service_id', DB::raw('sum(price) as total'), DB::raw('count(*) as count'))
+            ->select('service_id', DB::raw('sum(amount_paid) as total'), DB::raw('count(*) as count'))
             ->groupBy('service_id')
             ->get()
             ->each(function ($row) {
@@ -94,7 +94,7 @@ class ReportController extends Controller
             });
 
         $byLocation = (clone $paidQuery)
-            ->select('location_id', DB::raw('sum(price) as total'), DB::raw('count(*) as count'))
+            ->select('location_id', DB::raw('sum(amount_paid) as total'), DB::raw('count(*) as count'))
             ->groupBy('location_id')
             ->get()
             ->each(function ($row) {
@@ -149,18 +149,21 @@ class ReportController extends Controller
 
         return response()->streamDownload(function () use ($bookings) {
             $out = fopen('php://output', 'w');
-            fputcsv($out, ['Reference', 'Date', 'Time', 'Customer', 'Service', 'Location', 'Status', 'Payment', 'Price']);
+            fputcsv($out, ['Reference', 'Date', 'Time', 'Customer', 'Phone', 'Service', 'Location', 'Status', 'Payment', 'Total', 'Advance Paid', 'Balance Due']);
             foreach ($bookings as $booking) {
                 fputcsv($out, [
                     $booking->reference,
                     $booking->booking_date?->toDateString(),
                     substr((string) $booking->start_time, 0, 5),
                     $booking->customer_name,
+                    $booking->customer_phone,
                     $booking->service?->name,
                     $booking->location?->name,
                     $booking->status,
                     $booking->payment_status,
                     $booking->price,
+                    $booking->amount_paid,
+                    $booking->balance_due,
                 ]);
             }
             fclose($out);

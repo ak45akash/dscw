@@ -1,5 +1,6 @@
 <x-layouts.admin title="Audit Logs" breadcrumb="System / Audit Logs">
     <form method="GET" class="mb-6 grid gap-3 rounded-xl border border-graphite-200 bg-white p-4 dark:border-graphite-800 dark:bg-graphite-900 sm:grid-cols-5">
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Search action or module" class="form-input w-64">
         <div>
             <x-label for="module">Module</x-label>
             <select name="module" id="module" class="form-input">

@@ -1,5 +1,9 @@
 <x-layouts.admin title="Users & Admins" breadcrumb="System / Users">
-    <div class="mb-6 flex justify-end">
+    <div class="mb-6 flex flex-wrap items-center justify-between gap-2">
+        <form method="GET" class="flex gap-2">
+            <input type="search" name="q" value="{{ request('q') }}" placeholder="Search name or email" class="form-input w-64">
+            <x-button type="submit" variant="secondary">Search</x-button>
+        </form>
         <x-button href="{{ route('admin.users.create') }}">Add User</x-button>
     </div>
 
@@ -26,7 +30,7 @@
                             </td>
                             <td class="px-4 py-3 text-right space-x-3">
                                 <a href="{{ route('admin.users.edit', $user) }}" class="text-blue-600 hover:underline">Edit</a>
-                                @if($user->id !== auth()->id())
+                                @if($user->id !== auth()->id() && auth()->user()->isSuperAdmin())
                                     <form method="POST" action="{{ route('admin.users.destroy', $user) }}" class="inline" onsubmit="return confirm('Delete this user?')">
                                         @csrf
                                         @method('DELETE')

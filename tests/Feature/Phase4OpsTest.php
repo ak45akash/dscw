@@ -57,8 +57,10 @@ class Phase4OpsTest extends TestCase
     {
         $user = $this->managerWithoutSystem();
 
-        $this->actingAs($user)->get(route('admin.users.index'))->assertForbidden();
-        $this->actingAs($user)->get(route('admin.audit-logs.index'))->assertForbidden();
+        // Phase 5: Admin manages staff/audit, but System Health + cache stay Super Admin only.
+        $this->actingAs($user)->get(route('admin.users.index'))->assertOk();
+        $this->actingAs($user)->get(route('admin.audit-logs.index'))->assertOk();
+        $this->actingAs($user)->get(route('admin.system.health'))->assertForbidden();
         $this->actingAs($user)->get(route('admin.system.settings'))->assertForbidden();
         $this->actingAs($user)->get(route('admin.reports.bookings'))->assertOk();
     }
@@ -178,6 +180,7 @@ class Phase4OpsTest extends TestCase
             'end_time' => '11:00:00',
             'duration_minutes' => 60,
             'price' => 1500,
+            'amount_paid' => 1500,
             'status' => Booking::STATUS_CONFIRMED,
             'payment_method' => Booking::PAYMENT_ONLINE,
             'payment_status' => Booking::PAYMENT_PAID,
