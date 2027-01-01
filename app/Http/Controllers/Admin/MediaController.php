@@ -3,7 +3,12 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\BlogPost;
+use App\Models\GalleryItem;
 use App\Models\Media;
+use App\Models\Page;
+use App\Models\Service;
+use App\Models\Setting;
 use App\Services\AuditLogService;
 use App\Services\MediaLibraryService;
 use Illuminate\Http\RedirectResponse;
@@ -23,16 +28,26 @@ class MediaController extends Controller
     {
         abort_unless(auth()->user()?->hasPermission('content.manage'), 403);
 
+        $search = trim($request->string('q')->toString());
         $media = Media::query()
             ->when($request->filled('folder'), fn ($q) => $q->where('folder', $request->string('folder')))
+            ->when($search !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('original_name', 'like', "%{$search}%")
+                ->orWhere('filename', 'like', "%{$search}%")
+                ->orWhere('alt', 'like', "%{$search}%")))
             ->latest()
             ->paginate(24)
             ->withQueryString();
+        $media->getCollection()->transform(function (Media $item) {
+            $item->usage = $this->usageOf($item);
+
+            return $item;
+        });
 
         return view('admin.media.index', [
             'media' => $media,
             'folders' => Media::query()->distinct()->orderBy('folder')->pluck('folder'),
-            'filters' => $request->only(['folder']),
+            'filters' => ['folder' => $request->string('folder')->toString(), 'q' => $search],
             'disk' => $this->mediaLibrary->disk(),
         ]);
     }
@@ -96,10 +111,38 @@ class MediaController extends Controller
         return redirect()->route('admin.media.index')->with('success', 'Media updated.');
     }
 
+    /** Where this file is referenced, so in-use media cannot be deleted. @return list<string> */
+    private function usageOf(Media $medium): array
+    {
+        $path = $medium->path;
+        $usage = [];
+        if (Service::query()->where('image', $path)->exists()) {
+            $usage[] = 'service';
+        }
+        if (BlogPost::query()->where('featured_image', $path)->exists()) {
+            $usage[] = 'blog post';
+        }
+        if (GalleryItem::query()->where('before_image', $path)->orWhere('after_image', $path)->exists()) {
+            $usage[] = 'gallery';
+        }
+        if (Page::query()->where('content', 'like', '%'.$path.'%')->exists()
+            || BlogPost::query()->where('content', 'like', '%'.$path.'%')->exists()) {
+            $usage[] = 'page/blog content';
+        }
+        if (Setting::query()->where('value', 'like', '%'.$path.'%')->exists()) {
+            $usage[] = 'site settings';
+        }
+
+        return $usage;
+    }
+
     public function destroy(Media $medium): RedirectResponse
     {
         abort_unless(auth()->user()?->hasPermission('content.manage'), 403);
 
+        if ($usage = $this->usageOf($medium)) {
+            return back()->withErrors(['media' => 'This file is in use ('.implode(', ', $usage).'). Remove it from there before deleting.']);
+        }
         $old = ['path' => $medium->path];
         $this->mediaLibrary->deleteMedia($medium);
         $this->auditLog->log('media', 'deleted', null, $old, null);

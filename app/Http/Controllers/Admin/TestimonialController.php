@@ -10,11 +10,47 @@ use Illuminate\View\View;
 
 class TestimonialController extends Controller
 {
-    public function index(): View
+    public function index(Request $request): View
     {
-        $testimonials = Testimonial::query()->orderBy('display_order')->paginate(20);
+        $filters = [
+            'q' => trim($request->string('q')->toString()),
+            'status' => $request->string('status')->toString(),
+            'rating' => $request->string('rating')->toString(),
+            'featured' => $request->boolean('featured'),
+        ];
+        $testimonials = Testimonial::query()
+            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('name', 'like', "%{$filters['q']}%")
+                ->orWhere('review', 'like', "%{$filters['q']}%")
+                ->orWhere('service', 'like', "%{$filters['q']}%")))
+            ->when($filters['status'] === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($filters['status'] === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->when($filters['rating'] !== '', fn ($q) => $q->where('rating', (int) $filters['rating']))
+            ->when($filters['featured'], fn ($q) => $q->where('is_featured', true))
+            ->orderBy('display_order')->orderBy('id')->paginate(20)->withQueryString();
 
-        return view('admin.testimonials.index', compact('testimonials'));
+        return view('admin.testimonials.index', compact('testimonials', 'filters'));
+    }
+
+    public function toggle(Request $request, Testimonial $testimonial): RedirectResponse
+    {
+        $field = $request->validate(['field' => ['required', 'in:is_active,is_featured']])['field'];
+        $testimonial->update([$field => ! $testimonial->{$field}]);
+
+        return back()->with('success', $field === 'is_active'
+            ? ($testimonial->is_active ? 'Review approved and visible.' : 'Review hidden.')
+            : ($testimonial->is_featured ? 'Review marked featured.' : 'Review removed from featured.'));
+    }
+
+    public function duplicate(Testimonial $testimonial): RedirectResponse
+    {
+        $copy = $testimonial->replicate();
+        $copy->name = $testimonial->name.' (Copy)';
+        $copy->is_active = false;
+        $copy->is_featured = false;
+        $copy->save();
+
+        return back()->with('success', 'Testimonial duplicated as inactive copy.');
     }
 
     public function create(): View

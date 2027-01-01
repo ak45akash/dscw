@@ -1,6 +1,10 @@
 <x-layouts.admin title="Media Library" breadcrumb="Content / Media">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <form method="GET" class="flex items-end gap-2">
+        <form method="GET" class="flex flex-wrap items-end gap-2">
+            <div>
+                <x-label for="q">Search</x-label>
+                <x-input name="q" id="q" :value="$filters['q'] ?? ''" placeholder="Original name or alt text" />
+            </div>
             <div>
                 <x-label for="folder">Folder</x-label>
                 <select name="folder" id="folder" class="form-input">
@@ -26,7 +30,9 @@
                 </div>
                 <div class="space-y-2 p-3 text-sm">
                     <div class="truncate font-medium" title="{{ $item->original_name }}">{{ $item->original_name ?: $item->filename }}</div>
-                    <div class="text-xs text-graphite-500">{{ $item->folder }} · {{ $item->humanSize() }}</div>
+                    <div class="text-xs text-graphite-500">{{ $item->folder }} · {{ $item->humanSize() }} · {{ $item->mime_type }}</div>
+                    @if($item->alt)<div class="truncate text-xs text-graphite-500" title="{{ $item->alt }}">Alt: {{ $item->alt }}</div>@endif
+                    @if(!empty($item->usage))<div><x-badge color="blue">In use: {{ implode(', ', $item->usage) }}</x-badge></div>@endif
                     <div class="flex justify-between gap-2">
                         <a href="{{ route('admin.media.edit', $item) }}" class="text-blue-600 hover:underline">Edit</a>
                         <form method="POST" action="{{ route('admin.media.destroy', $item) }}" onsubmit="return confirm('Delete this file?')">

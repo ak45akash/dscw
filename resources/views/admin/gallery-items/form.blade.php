@@ -104,6 +104,11 @@
                 </div>
 
                 <div>
+                    <x-label for="image_alt">Image alt text</x-label>
+                    <x-input name="image_alt" id="image_alt" :value="old('image_alt', $item->image_alt)" placeholder="Describe the photo for search engines" />
+                </div>
+
+                <div>
                     <x-label for="display_order">Display order</x-label>
                     <x-input type="number" name="display_order" id="display_order" :value="old('display_order', $item->display_order ?? 0)" />
                 </div>

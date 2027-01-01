@@ -15,11 +15,48 @@ class GalleryItemController extends Controller
 {
     public function __construct(private ServiceImageService $images) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $items = GalleryItem::query()->orderBy('display_order')->paginate(20);
+        $filters = [
+            'q' => trim($request->string('q')->toString()),
+            'category' => $request->string('category')->toString(),
+            'status' => $request->string('status')->toString(),
+            'featured' => $request->boolean('featured'),
+        ];
+        $items = GalleryItem::query()
+            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('title', 'like', "%{$filters['q']}%")
+                ->orWhere('service', 'like', "%{$filters['q']}%")
+                ->orWhere('description', 'like', "%{$filters['q']}%")))
+            ->when($filters['category'] !== '', fn ($q) => $q->where('category', $filters['category']))
+            ->when($filters['status'] === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($filters['status'] === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->when($filters['featured'], fn ($q) => $q->where('is_featured', true))
+            ->orderBy('display_order')->orderBy('id')->paginate(20)->withQueryString();
+        $categories = GalleryItem::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
 
-        return view('admin.gallery-items.index', compact('items'));
+        return view('admin.gallery-items.index', compact('items', 'filters', 'categories'));
+    }
+
+    public function toggle(Request $request, GalleryItem $galleryItem): RedirectResponse
+    {
+        $field = $request->validate(['field' => ['required', 'in:is_active,is_featured']])['field'];
+        $galleryItem->update([$field => ! $galleryItem->{$field}]);
+
+        return back()->with('success', $field === 'is_active'
+            ? ($galleryItem->is_active ? 'Gallery item visible.' : 'Gallery item hidden.')
+            : ($galleryItem->is_featured ? 'Gallery item marked featured.' : 'Gallery item removed from featured.'));
+    }
+
+    public function duplicate(GalleryItem $galleryItem): RedirectResponse
+    {
+        $copy = $galleryItem->replicate();
+        $copy->title = $galleryItem->title.' (Copy)';
+        $copy->is_active = false;
+        $copy->is_featured = false;
+        $copy->save(); // shares image paths; deleting copy must not remove files still used
+
+        return back()->with('success', 'Gallery item duplicated as inactive copy.');
     }
 
     public function create(): View
@@ -57,8 +94,12 @@ class GalleryItemController extends Controller
 
     public function destroy(GalleryItem $galleryItem): RedirectResponse
     {
-        $this->images->delete($galleryItem->before_image);
-        $this->images->delete($galleryItem->after_image);
+        foreach (['before_image', 'after_image'] as $field) {
+            $path = $galleryItem->{$field};
+            if ($path && ! GalleryItem::query()->whereKeyNot($galleryItem->id)->where($field, $path)->exists()) {
+                $this->images->delete($path);
+            }
+        }
         $galleryItem->delete();
 
         return redirect()->route('admin.gallery-items.index')->with('success', 'Gallery item deleted.');
@@ -71,6 +112,7 @@ class GalleryItemController extends Controller
             'description' => ['nullable', 'string'],
             'service' => ['nullable', 'string', 'max:255'],
             'category' => ['nullable', 'string', 'max:100'],
+            'image_alt' => ['nullable', 'string', 'max:255'],
             'before_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:10240'],
             'after_image' => ['nullable', 'image', 'mimes:jpeg,jpg,png,gif,webp', 'max:10240'],
             'remove_before_image' => ['sometimes', 'boolean'],

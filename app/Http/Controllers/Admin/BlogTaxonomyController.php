@@ -50,6 +50,25 @@ class BlogTaxonomyController extends Controller
         return back()->with('success', 'Blog tag created.');
     }
 
+    public function updateCategory(Request $request, BlogCategory $blogCategory): RedirectResponse
+    {
+        $data = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'description' => ['nullable', 'string', 'max:1000'],
+        ]);
+        $blogCategory->update(['name' => $data['name'], 'description' => $data['description'] ?? null]); // slug kept: public URLs stable
+
+        return back()->with('success', 'Blog category updated.');
+    }
+
+    public function updateTag(Request $request, BlogTag $blogTag): RedirectResponse
+    {
+        $data = $request->validate(['name' => ['required', 'string', 'max:255']]);
+        $blogTag->update(['name' => $data['name']]);
+
+        return back()->with('success', 'Blog tag updated.');
+    }
+
     public function destroyCategory(BlogCategory $blogCategory): RedirectResponse
     {
         if ($blogCategory->posts()->exists()) {

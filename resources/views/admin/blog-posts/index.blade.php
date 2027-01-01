@@ -20,17 +20,28 @@
                 Published <span class="text-graphite-400">({{ $counts['published'] }})</span>
             </a>
             <span class="text-graphite-300">|</span>
+            <a href="{{ route('admin.blog-posts.index', ['status' => 'scheduled']) }}" @class(['font-semibold text-blue-600' => $status === 'scheduled', 'text-graphite-600 hover:text-blue-600' => $status !== 'scheduled'])>
+                Scheduled <span class="text-graphite-400">({{ $counts['scheduled'] }})</span>
+            </a>
+            <span class="text-graphite-300">|</span>
             <a href="{{ route('admin.blog-posts.index', ['status' => 'draft']) }}" @class(['font-semibold text-blue-600' => $status === 'draft', 'text-graphite-600 hover:text-blue-600' => $status !== 'draft'])>
                 Drafts <span class="text-graphite-400">({{ $counts['draft'] }})</span>
             </a>
         </nav>
 
-        <form method="GET" class="flex items-center gap-2">
+        <form method="GET" class="flex flex-wrap items-center gap-2">
             @if($status !== '')
                 <input type="hidden" name="status" value="{{ $status }}">
             @endif
+            <select name="category" class="form-input" style="max-width:12rem" aria-label="Category">
+                <option value="">All categories</option>
+                @foreach($categories as $category)
+                    <option value="{{ $category->id }}" @selected($categoryId === (string) $category->id)>{{ $category->name }}</option>
+                @endforeach
+            </select>
+            <label class="flex items-center gap-2 text-sm"><input type="checkbox" name="featured" value="1" @checked($featuredOnly)> Featured</label>
             <x-input name="s" type="search" :value="$search" placeholder="Search posts…" class="w-56" />
-            <x-button type="submit" variant="secondary">Search Posts</x-button>
+            <x-button type="submit" variant="secondary">Filter</x-button>
         </form>
     </div>
 
@@ -55,7 +66,10 @@
                                 </a>
                                 @if($post->status === 'draft')
                                     <span class="ml-1 text-xs font-medium text-graphite-500">— Draft</span>
+                                @elseif($post->published_at?->isFuture())
+                                    <span class="ml-1 text-xs font-medium text-amber-600">— Scheduled</span>
                                 @endif
+                                @if($post->is_featured)<x-badge color="blue">Featured</x-badge>@endif
                                 <div class="mt-1 flex flex-wrap gap-x-2 text-xs opacity-0 transition group-hover:opacity-100">
                                     <a href="{{ route('admin.blog-posts.edit', $post) }}" class="text-blue-600 hover:underline">Edit</a>
                                     <span class="text-graphite-300">|</span>
@@ -63,6 +77,12 @@
                                         <a href="{{ route('blog.show', $post->slug) }}" target="_blank" rel="noopener" class="text-blue-600 hover:underline">View</a>
                                         <span class="text-graphite-300">|</span>
                                     @endif
+                                    <form method="POST" action="{{ route('admin.blog-posts.toggle', $post) }}" class="inline">@csrf @method('PATCH')<input type="hidden" name="action" value="{{ $post->status === 'published' ? 'unpublish' : 'publish' }}"><button class="text-blue-600 hover:underline">{{ $post->status === 'published' ? 'Unpublish' : 'Publish' }}</button></form>
+                                    <span class="text-graphite-300">|</span>
+                                    <form method="POST" action="{{ route('admin.blog-posts.toggle', $post) }}" class="inline">@csrf @method('PATCH')<input type="hidden" name="action" value="feature"><button class="text-blue-600 hover:underline">{{ $post->is_featured ? 'Unfeature' : 'Feature' }}</button></form>
+                                    <span class="text-graphite-300">|</span>
+                                    <form method="POST" action="{{ route('admin.blog-posts.duplicate', $post) }}" class="inline">@csrf<button class="text-blue-600 hover:underline">Duplicate</button></form>
+                                    <span class="text-graphite-300">|</span>
                                     <form method="POST" action="{{ route('admin.blog-posts.destroy', $post) }}" class="inline" onsubmit="return confirm('Move this post to trash?')">
                                         @csrf
                                         @method('DELETE')
@@ -76,7 +96,10 @@
                                 {{ $post->tags->isNotEmpty() ? $post->tags->pluck('name')->join(', ') : '—' }}
                             </td>
                             <td class="px-4 py-3 text-graphite-600">
-                                @if($post->status === 'published' && $post->published_at)
+                                @if($post->status === 'published' && $post->published_at?->isFuture())
+                                    <div>Scheduled</div>
+                                    <div class="text-xs">{{ $post->published_at->format('Y/m/d \a\t g:i a') }}</div>
+                                @elseif($post->status === 'published' && $post->published_at)
                                     <div>Published</div>
                                     <div class="text-xs">{{ $post->published_at->format('Y/m/d \a\t g:i a') }}</div>
                                 @else

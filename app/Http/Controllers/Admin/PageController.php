@@ -15,11 +15,42 @@ class PageController extends Controller
 {
     public function __construct(private HtmlSanitizer $htmlSanitizer) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $pages = Page::query()->orderBy('title')->paginate(20);
+        $filters = [
+            'q' => trim($request->string('q')->toString()),
+            'status' => $request->string('status')->toString(),
+        ];
+        $pages = Page::query()
+            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('title', 'like', "%{$filters['q']}%")
+                ->orWhere('slug', 'like', "%{$filters['q']}%")))
+            ->when($filters['status'] === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($filters['status'] === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->orderBy('title')->paginate(20)->withQueryString();
 
-        return view('admin.pages.index', compact('pages'));
+        return view('admin.pages.index', compact('pages', 'filters'));
+    }
+
+    public function toggle(Page $page): RedirectResponse
+    {
+        if ($page->isCore() && $page->is_active) {
+            return back()->withErrors(['page' => 'Core pages (About, Privacy, Terms) cannot be deactivated.']);
+        }
+        $page->update(['is_active' => ! $page->is_active]);
+
+        return back()->with('success', $page->is_active ? 'Page activated.' : 'Page deactivated.');
+    }
+
+    public function duplicate(Page $page): RedirectResponse
+    {
+        $copy = $page->replicate();
+        $copy->title = $page->title.' (Copy)';
+        $copy->slug = $this->uniqueSlug($copy->title);
+        $copy->is_active = false;
+        $copy->save();
+
+        return back()->with('success', 'Page duplicated as inactive copy.');
     }
 
     public function create(): View
@@ -47,7 +78,9 @@ class PageController extends Controller
     public function update(Request $request, Page $page): RedirectResponse
     {
         $data = $this->validated($request, $page);
-        if ($request->filled('slug')) {
+        if ($page->isCore()) {
+            $data['is_active'] = true; // slug + active state are wired to fixed routes
+        } elseif ($request->filled('slug')) {
             $data['slug'] = Str::slug($request->string('slug')->toString());
         }
 
@@ -58,6 +91,9 @@ class PageController extends Controller
 
     public function destroy(Page $page): RedirectResponse
     {
+        if ($page->isCore()) {
+            return back()->withErrors(['page' => 'Core pages (About, Privacy, Terms) cannot be deleted.']);
+        }
         $page->delete();
 
         return redirect()->route('admin.pages.index')->with('success', 'Page deleted.');

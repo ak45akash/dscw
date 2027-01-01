@@ -112,6 +112,10 @@
                         />
                         <x-form-hint>Leave blank to publish immediately when status is Published.</x-form-hint>
                     </div>
+                        <label class="flex items-center gap-2 text-sm">
+                            <input type="checkbox" name="is_featured" value="1" @checked(old('is_featured', $post->is_featured))>
+                            Featured post (shown first on the blog page)
+                        </label>
 
                     <div class="flex flex-wrap gap-2 border-t border-graphite-200 pt-4 dark:border-graphite-800">
                         <x-button type="submit">

@@ -10,7 +10,8 @@
             @if($page->exists)
                 <div>
                     <x-label for="slug">Slug</x-label>
-                    <x-input name="slug" id="slug" :value="old('slug', $page->slug)" />
+                    <x-input name="slug" id="slug" :value="old('slug', $page->slug)" :disabled="$page->exists && $page->isCore()" />
+                    @if($page->exists && $page->isCore())<x-form-hint>Core page — slug and active status are fixed so the public link never breaks.</x-form-hint>@endif
                 </div>
             @endif
             <div>

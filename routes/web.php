@@ -123,16 +123,28 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::resource('locations', LocationController::class)->except(['show']);
         Route::resource('blocked-dates', BlockedDateController::class)->except(['show']);
 
+        Route::patch('faqs/{faq}/toggle', [AdminFaqController::class, 'toggle'])->name('faqs.toggle');
+        Route::post('faqs/{faq}/duplicate', [AdminFaqController::class, 'duplicate'])->name('faqs.duplicate');
         Route::resource('faqs', AdminFaqController::class)->except(['show']);
+        Route::patch('pages/{page}/toggle', [AdminPageController::class, 'toggle'])->name('pages.toggle');
+        Route::post('pages/{page}/duplicate', [AdminPageController::class, 'duplicate'])->name('pages.duplicate');
         Route::resource('pages', AdminPageController::class)->except(['show']);
+        Route::patch('blog-posts/{blogPost}/toggle', [BlogPostController::class, 'toggle'])->name('blog-posts.toggle');
+        Route::post('blog-posts/{blogPost}/duplicate', [BlogPostController::class, 'duplicate'])->name('blog-posts.duplicate');
         Route::resource('blog-posts', BlogPostController::class)->except(['show']);
         Route::get('blog-taxonomies', [BlogTaxonomyController::class, 'index'])->name('blog-taxonomies.index');
         Route::post('blog-categories', [BlogTaxonomyController::class, 'storeCategory'])->name('blog-categories.store');
+        Route::put('blog-categories/{blogCategory}', [BlogTaxonomyController::class, 'updateCategory'])->name('blog-categories.update');
         Route::delete('blog-categories/{blogCategory}', [BlogTaxonomyController::class, 'destroyCategory'])->name('blog-categories.destroy');
         Route::post('blog-tags', [BlogTaxonomyController::class, 'storeTag'])->name('blog-tags.store');
+        Route::put('blog-tags/{blogTag}', [BlogTaxonomyController::class, 'updateTag'])->name('blog-tags.update');
         Route::delete('blog-tags/{blogTag}', [BlogTaxonomyController::class, 'destroyTag'])->name('blog-tags.destroy');
         Route::resource('media', MediaController::class)->except(['show']);
+        Route::patch('gallery-items/{galleryItem}/toggle', [GalleryItemController::class, 'toggle'])->name('gallery-items.toggle');
+        Route::post('gallery-items/{galleryItem}/duplicate', [GalleryItemController::class, 'duplicate'])->name('gallery-items.duplicate');
         Route::resource('gallery-items', GalleryItemController::class)->except(['show']);
+        Route::patch('testimonials/{testimonial}/toggle', [TestimonialController::class, 'toggle'])->name('testimonials.toggle');
+        Route::post('testimonials/{testimonial}/duplicate', [TestimonialController::class, 'duplicate'])->name('testimonials.duplicate');
         Route::resource('testimonials', TestimonialController::class)->except(['show']);
 
         Route::get('enquiries', [ContactEnquiryController::class, 'index'])->name('enquiries.index');

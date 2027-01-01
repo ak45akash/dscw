@@ -27,11 +27,16 @@ class BlogPostController extends Controller
     {
         $status = $request->string('status')->toString();
         $search = $request->string('s')->toString();
+        $categoryId = $request->string('category')->toString();
+        $featuredOnly = $request->boolean('featured');
 
         $posts = BlogPost::query()
             ->with(['category', 'author', 'tags'])
-            ->when($status === 'published', fn ($q) => $q->where('status', 'published'))
+            ->when($status === 'published', fn ($q) => $q->published())
+            ->when($status === 'scheduled', fn ($q) => $q->where('status', 'published')->where('published_at', '>', now()))
             ->when($status === 'draft', fn ($q) => $q->where('status', 'draft'))
+            ->when($categoryId !== '', fn ($q) => $q->where('blog_category_id', (int) $categoryId))
+            ->when($featuredOnly, fn ($q) => $q->where('is_featured', true))
             ->when($search !== '', function ($q) use ($search) {
                 $q->where(function ($inner) use ($search) {
                     $inner->where('title', 'like', "%{$search}%")
@@ -46,11 +51,13 @@ class BlogPostController extends Controller
 
         $counts = [
             'all' => BlogPost::query()->count(),
-            'published' => BlogPost::query()->where('status', 'published')->count(),
+            'published' => BlogPost::query()->published()->count(),
+            'scheduled' => BlogPost::query()->where('status', 'published')->where('published_at', '>', now())->count(),
             'draft' => BlogPost::query()->where('status', 'draft')->count(),
         ];
+        $categories = BlogCategory::query()->orderBy('name')->get();
 
-        return view('admin.blog-posts.index', compact('posts', 'counts', 'status', 'search'));
+        return view('admin.blog-posts.index', compact('posts', 'counts', 'status', 'search', 'categories', 'categoryId', 'featuredOnly'));
     }
 
     public function create(): View
@@ -101,9 +108,43 @@ class BlogPostController extends Controller
             ->with('success', $blogPost->status === 'published' ? 'Post updated.' : 'Draft updated.');
     }
 
+    public function toggle(Request $request, BlogPost $blogPost): RedirectResponse
+    {
+        $action = $request->validate(['action' => ['required', 'in:publish,unpublish,feature']])['action'];
+        if ($action === 'feature') {
+            $blogPost->update(['is_featured' => ! $blogPost->is_featured]);
+
+            return back()->with('success', $blogPost->is_featured ? 'Post marked featured.' : 'Post removed from featured.');
+        }
+        if ($action === 'publish') {
+            $blogPost->update(['status' => 'published', 'published_at' => $blogPost->published_at?->isFuture() ? $blogPost->published_at : now()]);
+
+            return back()->with('success', $blogPost->published_at->isFuture() ? 'Post scheduled.' : 'Post published.');
+        }
+        $blogPost->update(['status' => 'draft']);
+
+        return back()->with('success', 'Post moved to draft.');
+    }
+
+    public function duplicate(BlogPost $blogPost): RedirectResponse
+    {
+        $copy = $blogPost->replicate();
+        $copy->title = $blogPost->title.' (Copy)';
+        $copy->slug = $this->resolveSlug(null, $copy->title);
+        $copy->status = 'draft';
+        $copy->is_featured = false;
+        $copy->published_at = null;
+        $copy->save(); // shares featured image path; destroy checks sharing
+        $copy->tags()->sync($blogPost->tags->pluck('id')->all());
+
+        return back()->with('success', 'Post duplicated as draft.');
+    }
+
     public function destroy(BlogPost $blogPost): RedirectResponse
     {
-        $this->images->delete($blogPost->featured_image);
+        if (! BlogPost::query()->whereKeyNot($blogPost->id)->where('featured_image', $blogPost->featured_image)->exists()) {
+            $this->images->delete($blogPost->featured_image);
+        }
         $blogPost->delete();
 
         return redirect()->route('admin.blog-posts.index')->with('success', 'Post moved to trash (deleted).');
@@ -121,6 +162,7 @@ class BlogPostController extends Controller
             'featured_image_alt' => ['nullable', 'string', 'max:255'],
             'remove_image' => ['sometimes', 'boolean'],
             'status' => ['required', Rule::in(['draft', 'published'])],
+            'is_featured' => ['sometimes', 'boolean'],
             'published_at' => ['nullable', 'date'],
             'meta_title' => ['nullable', 'string', 'max:255'],
             'meta_description' => ['nullable', 'string', 'max:500'],
@@ -129,6 +171,7 @@ class BlogPostController extends Controller
         ]);
 
         unset($data['featured_image'], $data['remove_image'], $data['tag_ids'], $data['slug']);
+        $data['is_featured'] = $request->boolean('is_featured');
 
         $data['content'] = $this->htmlSanitizer->sanitize($data['content']);
         $data['excerpt'] = filled($data['excerpt'] ?? null)

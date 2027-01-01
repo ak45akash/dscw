@@ -23,11 +23,13 @@
                 @foreach($featured as $item)
                     <article class="card flex h-full flex-col overflow-hidden">
                         <div class="grid grid-cols-2 gap-1">
-                            <div class="aspect-[4/3] bg-gradient-to-br from-graphite-300 to-graphite-400 dark:from-graphite-700 dark:to-graphite-600">
-                                <span class="flex h-full items-center justify-center text-xs font-medium text-white/80">Before</span>
+                            <div class="relative aspect-[4/3] bg-gradient-to-br from-graphite-300 to-graphite-400 dark:from-graphite-700 dark:to-graphite-600">
+                                @if($item->beforeImageUrl())<img src="{{ $item->beforeImageUrl() }}" alt="{{ $item->image_alt ?: $item->title.' before' }}" loading="lazy" class="absolute inset-0 h-full w-full object-cover">@endif
+                                <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1.5 py-0.5 text-xs font-medium text-white">Before</span>
                             </div>
-                            <div class="aspect-[4/3] bg-gradient-to-br from-brand-200 to-brand-400 dark:from-brand-800 dark:to-brand-600">
-                                <span class="flex h-full items-center justify-center text-xs font-medium text-white/80">After</span>
+                            <div class="relative aspect-[4/3] bg-gradient-to-br from-brand-200 to-brand-400 dark:from-brand-800 dark:to-brand-600">
+                                @if($item->afterImageUrl())<img src="{{ $item->afterImageUrl() }}" alt="{{ $item->image_alt ?: $item->title.' after' }}" loading="lazy" class="absolute inset-0 h-full w-full object-cover">@endif
+                                <span class="absolute bottom-1 left-1 rounded bg-black/50 px-1.5 py-0.5 text-xs font-medium text-white">After</span>
                             </div>
                         </div>
                         <div class="flex flex-1 flex-col p-5 sm:p-6">
@@ -51,7 +53,9 @@
             <div class="grid items-stretch gap-5 sm:grid-cols-2 sm:gap-6 lg:grid-cols-3">
                 @foreach($items as $item)
                     <article class="card flex h-full flex-col overflow-hidden">
-                        <div class="aspect-[16/10] bg-gradient-to-br from-graphite-200 to-brand-100 dark:from-graphite-800 dark:to-brand-900"></div>
+                        <div class="relative aspect-[16/10] bg-gradient-to-br from-graphite-200 to-brand-100 dark:from-graphite-800 dark:to-brand-900">
+                            @if($item->afterImageUrl() || $item->beforeImageUrl())<img src="{{ $item->afterImageUrl() ?: $item->beforeImageUrl() }}" alt="{{ $item->image_alt ?: $item->title }}" loading="lazy" class="absolute inset-0 h-full w-full object-cover">@endif
+                        </div>
                         <div class="flex flex-1 flex-col p-5">
                             <h3 class="font-semibold">{{ $item->title }}</h3>
                             <p class="mt-1 text-xs text-graphite-500">{{ $item->service }}</p>

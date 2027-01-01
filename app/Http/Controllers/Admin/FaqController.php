@@ -13,11 +13,41 @@ class FaqController extends Controller
 {
     public function __construct(private HtmlSanitizer $htmlSanitizer) {}
 
-    public function index(): View
+    public function index(Request $request): View
     {
-        $faqs = Faq::query()->orderBy('display_order')->orderBy('id')->paginate(30);
+        $filters = [
+            'q' => trim($request->string('q')->toString()),
+            'category' => $request->string('category')->toString(),
+            'status' => $request->string('status')->toString(),
+        ];
+        $faqs = Faq::query()
+            ->when($filters['q'] !== '', fn ($q) => $q->where(fn ($w) => $w
+                ->where('question', 'like', "%{$filters['q']}%")
+                ->orWhere('answer', 'like', "%{$filters['q']}%")))
+            ->when($filters['category'] !== '', fn ($q) => $q->where('category', $filters['category']))
+            ->when($filters['status'] === 'active', fn ($q) => $q->where('is_active', true))
+            ->when($filters['status'] === 'inactive', fn ($q) => $q->where('is_active', false))
+            ->orderBy('display_order')->orderBy('id')->paginate(30)->withQueryString();
+        $categories = Faq::query()->whereNotNull('category')->distinct()->orderBy('category')->pluck('category');
 
-        return view('admin.faqs.index', compact('faqs'));
+        return view('admin.faqs.index', compact('faqs', 'filters', 'categories'));
+    }
+
+    public function toggle(Faq $faq): RedirectResponse
+    {
+        $faq->update(['is_active' => ! $faq->is_active]);
+
+        return back()->with('success', $faq->is_active ? 'FAQ activated.' : 'FAQ deactivated.');
+    }
+
+    public function duplicate(Faq $faq): RedirectResponse
+    {
+        $copy = $faq->replicate();
+        $copy->question = $faq->question.' (Copy)';
+        $copy->is_active = false;
+        $copy->save();
+
+        return back()->with('success', 'FAQ duplicated as inactive copy.');
     }
 
     public function create(): View

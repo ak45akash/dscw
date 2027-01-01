@@ -10,13 +10,13 @@ class BlogPost extends Model
 {
     protected $fillable = [
         'blog_category_id', 'user_id', 'title', 'slug', 'excerpt', 'content',
-        'featured_image', 'featured_image_alt', 'status', 'published_at',
+        'featured_image', 'featured_image_alt', 'status', 'is_featured', 'published_at',
         'meta_title', 'meta_description', 'canonical_url', 'og_title', 'og_description',
     ];
 
     protected function casts(): array
     {
-        return ['published_at' => 'datetime'];
+        return ['published_at' => 'datetime', 'is_featured' => 'boolean'];
     }
 
     public function category(): BelongsTo

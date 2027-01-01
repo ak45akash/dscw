@@ -33,11 +33,22 @@
                                 <x-badge>{{ $category->posts_count }} {{ \Illuminate\Support\Str::plural('post', $category->posts_count) }}</x-badge>
                             </div>
                         </div>
-                        <form method="POST" action="{{ route('admin.blog-categories.destroy', $category) }}" onsubmit="return confirm('Delete this category?')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="text-sm text-red-600 hover:underline">Delete</button>
-                        </form>
+                        <div class="flex flex-col items-end gap-2">
+                            <details>
+                                <summary class="cursor-pointer text-sm text-blue-600 hover:underline">Rename</summary>
+                                <form method="POST" action="{{ route('admin.blog-categories.update', $category) }}" class="mt-2 space-y-2">
+                                    @csrf @method('PUT')
+                                    <x-input name="name" :value="$category->name" required />
+                                    <textarea name="description" rows="2" class="form-input" placeholder="Description">{{ $category->description }}</textarea>
+                                    <x-button type="submit" variant="secondary">Save</x-button>
+                                </form>
+                            </details>
+                            <form method="POST" action="{{ route('admin.blog-categories.destroy', $category) }}" onsubmit="return confirm('Delete this category?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-sm text-red-600 hover:underline">Delete</button>
+                            </form>
+                        </div>
                     </li>
                 @empty
                     <li class="py-4 text-sm text-graphite-500">No categories yet.</li>
@@ -66,11 +77,21 @@
                                 <x-badge>{{ $tag->posts_count }} {{ \Illuminate\Support\Str::plural('post', $tag->posts_count) }}</x-badge>
                             </div>
                         </div>
-                        <form method="POST" action="{{ route('admin.blog-tags.destroy', $tag) }}" onsubmit="return confirm('Delete this tag?')">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" class="text-sm text-red-600 hover:underline">Delete</button>
-                        </form>
+                        <div class="flex flex-col items-end gap-2">
+                            <details>
+                                <summary class="cursor-pointer text-sm text-blue-600 hover:underline">Rename</summary>
+                                <form method="POST" action="{{ route('admin.blog-tags.update', $tag) }}" class="mt-2 space-y-2">
+                                    @csrf @method('PUT')
+                                    <x-input name="name" :value="$tag->name" required />
+                                    <x-button type="submit" variant="secondary">Save</x-button>
+                                </form>
+                            </details>
+                            <form method="POST" action="{{ route('admin.blog-tags.destroy', $tag) }}" onsubmit="return confirm('Delete this tag?')">
+                                @csrf
+                                @method('DELETE')
+                                <button type="submit" class="text-sm text-red-600 hover:underline">Delete</button>
+                            </form>
+                        </div>
                     </li>
                 @empty
                     <li class="py-4 text-sm text-graphite-500">No tags yet.</li>

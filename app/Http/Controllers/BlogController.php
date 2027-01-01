@@ -19,7 +19,8 @@ class BlogController extends Controller
 
         $posts = $query->latest('published_at')->paginate(9)->withQueryString();
         $categories = BlogCategory::query()->withCount(['posts' => fn ($q) => $q->published()])->get();
-        $featured = BlogPost::query()->published()->latest('published_at')->first();
+        $featured = BlogPost::query()->published()->where('is_featured', true)->latest('published_at')->first()
+            ?? BlogPost::query()->published()->latest('published_at')->first();
 
         return view('public.blog.index', [
             'posts' => $posts,
